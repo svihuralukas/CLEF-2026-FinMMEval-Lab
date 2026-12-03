@@ -1,0 +1,141 @@
+{
+  "input_file": "test_data_public/task1_final_test_public_data_label_by_LLMs.jsonl",
+  "input_sha256": "394661adb258de8b2926f410a449b744f296ff6303323fccf6a2952468afae4b",
+  "rows": 800,
+  "by_language": {
+    "arabic": 200,
+    "chinese": 200,
+    "english": 200,
+    "hindi": 200
+  },
+  "by_num_choices": {
+    "2": 20,
+    "3": 59,
+    "4": 697,
+    "5": 24
+  },
+  "format": {
+    "rows_with_issues": 0,
+    "issues": {}
+  },
+  "duplicates": {
+    "exact_after_normalization": 1,
+    "near_duplicate": 1,
+    "near_threshold": 0.85
+  },
+  "en_zh_pairs": {
+    "pairs": 199,
+    "zh_without_partner": [
+      "zh-task1-final-hidden-007"
+    ],
+    "en_without_partner": [
+      "en-task1-final-hidden-142"
+    ],
+    "pairs_with_same_id_number": 83,
+    "by_method": {
+      "numbers+structure": 62,
+      "id_number": 83,
+      "lexical(cc-cedict)": 54
+    },
+    "reviewed": 200,
+    "review_conflicts": [],
+    "zh_items_with_untranslated_parts": 2
+  },
+  "llm_caches": {
+    "claude": {
+      "file": "test_data_public/cache_LLM_labels/claude_task1_final_test_labeled.jsonl",
+      "records": 800,
+      "newline_count": 800,
+      "ends_with_newline": true,
+      "unique_ids": 800,
+      "ids_renamed_hindi": 0,
+      "missing_test_ids": [],
+      "extra_ids": [],
+      "invalid_answers": [],
+      "invalid_json_escape_ids": []
+    },
+    "gpt": {
+      "file": "test_data_public/cache_LLM_labels/gpt_task1_final_test_labeled.jsonl",
+      "records": 800,
+      "newline_count": 800,
+      "ends_with_newline": true,
+      "unique_ids": 800,
+      "ids_renamed_hindi": 200,
+      "missing_test_ids": [],
+      "extra_ids": [],
+      "invalid_answers": [],
+      "invalid_json_escape_ids": []
+    },
+    "gemini": {
+      "file": "test_data_public/cache_LLM_labels/gemini_task1_final_test_labeled.jsonl",
+      "records": 800,
+      "newline_count": 799,
+      "ends_with_newline": false,
+      "unique_ids": 800,
+      "ids_renamed_hindi": 200,
+      "missing_test_ids": [],
+      "extra_ids": [],
+      "invalid_answers": [],
+      "invalid_json_escape_ids": [
+        "en-task1-final-hidden-007",
+        "en-task1-final-hidden-020",
+        "en-task1-final-hidden-088",
+        "en-task1-final-hidden-146",
+        "en-task1-final-hidden-153",
+        "en-task1-final-hidden-155",
+        "en-task1-final-hidden-159",
+        "en-task1-final-hidden-170",
+        "en-task1-final-hidden-189",
+        "en-task1-final-hidden-200"
+      ]
+    }
+  },
+  "agreement_groups": {
+    "unanimous": 544,
+    "majority": 237,
+    "manual": 19
+  },
+  "agreement_groups_by_language": {
+    "arabic | majority": 72,
+    "arabic | manual": 1,
+    "arabic | unanimous": 127,
+    "chinese | majority": 44,
+    "chinese | manual": 6,
+    "chinese | unanimous": 150,
+    "english | majority": 101,
+    "english | manual": 10,
+    "english | unanimous": 89,
+    "hindi | majority": 20,
+    "hindi | manual": 2,
+    "hindi | unanimous": 178
+  },
+  "silver_vs_llm_majority": {
+    "majority | overridden": 9,
+    "majority | same": 228,
+    "manual | ": 19,
+    "unanimous | same": 544
+  },
+  "exclude_from_eval": {
+    "zh-task1-final-hidden-067": "untranslated copy of en-task1-final-hidden-067"
+  },
+  "dev_overlap": {
+    "ar-task1-final-test-040": [
+      "ar-task1-final-dev-044"
+    ],
+    "en-task1-final-hidden-069": [
+      "en-task1-final-dev-063"
+    ],
+    "en-task1-final-hidden-087": [
+      "en-task1-final-dev-038"
+    ],
+    "en-task1-final-hidden-180": [
+      "en-task1-final-dev-019"
+    ],
+    "zh-task1-final-hidden-181": [
+      "zh-task1-final-dev-038"
+    ],
+    "zh-task1-final-hidden-198": [
+      "zh-task1-final-dev-019"
+    ]
+  }
+}

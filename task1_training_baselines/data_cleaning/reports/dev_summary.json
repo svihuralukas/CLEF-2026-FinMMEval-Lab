@@ -1,0 +1,92 @@
+{
+  "inputs": {
+    "english": {
+      "questions": "english_task1_final_public.jsonl",
+      "gold": "english_dev_gold.jsonl",
+      "questions_sha256": "0f995a35c6ff14e9a0ab0d429fd3213060b6ad10b076dd3d42f81c520f2886cf",
+      "gold_sha256": "c15c22bf9d23b8d60bb5684e834f07261107a5aa3f47cc5c7b8ff8ff4d742c05",
+      "n_questions": 70,
+      "n_gold": 70
+    },
+    "chinese": {
+      "questions": "chinese_task1_final_public.jsonl",
+      "gold": "chinese_dev_gold.jsonl",
+      "questions_sha256": "489915c6f2280f5d35f79f4aeb1058972e633667815027971acc75df75be9b77",
+      "gold_sha256": "d5ba3059dcda093cbc7eaaba0ae4546e20a87a833e473fc81a5ca09b3ef5c23e",
+      "n_questions": 71,
+      "n_gold": 71
+    },
+    "arabic": {
+      "questions": "arabic_task1_final_public.jsonl",
+      "gold": "arabic_dev_gold.jsonl",
+      "questions_sha256": "e28fbd0a375f5b3b480123a104250db6369b3bb4687ef71fdea2c4129036027a",
+      "gold_sha256": "7ed6606d2f0f9500b24e42b1ab17931a3fc9a627e1732127334d4f790133d018",
+      "n_questions": 97,
+      "n_gold": 97
+    },
+    "hindi": {
+      "questions": "hindi_mcq_100_public.jsonl",
+      "gold": "hindi_dev_gold.jsonl",
+      "questions_sha256": "756c58c3ba057822378e4bead0c496c8fdde8acd7e8cc30b5eb62fa433fa4b0f",
+      "gold_sha256": "df3cb99064643a0c4e3bb4548a295b0b88e8ad904f527e3b57bdac83b31bf832",
+      "n_questions": 100,
+      "n_gold": 100
+    }
+  },
+  "steps": [
+    {
+      "step": "DV0_join",
+      "rows": 338,
+      "by_language": {
+        "arabic": 97,
+        "chinese": 71,
+        "english": 70,
+        "hindi": 100
+      }
+    },
+    {
+      "step": "DV1_relabelled_options",
+      "rows": 2
+    },
+    {
+      "step": "DV2_format",
+      "rows_with_issues": 0,
+      "issues": {}
+    },
+    {
+      "step": "DV3_duplicates",
+      "exact": 0,
+      "near": 0
+    },
+    {
+      "step": "DV4_overlap_with_test",
+      "pairs": 6,
+      "by_type": {
+        "near_duplicate": 6
+      }
+    }
+  ],
+  "output": {
+    "file": "/sessions/rcw-017qox11p3vwoysrwk7nabds/mnt/source/repos/CLEF-2026-FinMMEval-Lab/task1_training_baselines/gold/dev_gold.jsonl",
+    "rows": 338,
+    "by_language": {
+      "arabic": 97,
+      "chinese": 71,
+      "english": 70,
+      "hindi": 100
+    },
+    "by_num_choices": {
+      "2": 10,
+      "3": 20,
+      "4": 300,
+      "5": 8
+    },
+    "answer_distribution": {
+      "A": 63,
+      "B": 113,
+      "C": 110,
+      "D": 50,
+      "E": 2
+    }
+  }
+}
