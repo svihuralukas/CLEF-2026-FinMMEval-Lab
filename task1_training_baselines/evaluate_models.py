@@ -17,6 +17,9 @@ Run from the project root (task1_training_baselines/):
   # Test set (LLM-labelled), baseline and LoRA for Ministral
   python evaluate_models.py --mode test --model ministral --variant both
 
+  # Official dev set with the organizers' gold answers (needs gold/dev_gold/, git-ignored)
+  python evaluate_models.py --mode dev_gold --model both --variant both
+
 Expected jsonl row format:
   {"id", "language", "source", "prompt", "answer", "num_choices", "split"}
 If "prompt" is missing but "question" + "options" are present, the prompt is
@@ -64,6 +67,19 @@ MODES = {
         "data": ROOT / "test_data_public" / "task1_final_test_public_data_label_by_LLMs.jsonl",
         "split": None,  # None = use all rows
     },
+    # Official dev questions + organizers' gold answers (git-ignored, see load_dev_gold)
+    "dev_gold": {
+        "data": ROOT / "gold" / "dev_gold",
+        "split": None,
+    },
+}
+
+# language: (official public dev questions, organizers' gold answers)
+DEV_GOLD_FILES = {
+    "english": ("english_task1_final_public.jsonl", "english_dev_gold.jsonl"),
+    "chinese": ("chinese_task1_final_public.jsonl", "chinese_dev_gold.jsonl"),
+    "arabic": ("arabic_task1_final_public.jsonl", "arabic_dev_gold.jsonl"),
+    "hindi": ("hindi_mcq_100_public.jsonl", "hindi_dev_gold.jsonl"),
 }
 
 RESULTS_DIR = ROOT / "results"
@@ -108,6 +124,49 @@ def load_rows(path, split=None):
             raise ValueError(f"Row {r.get('id')} has no gold answer (gold_answer/answer/label).")
         r["_gold"] = str(gold).strip().upper()[:1]
     return rows
+
+
+def load_dev_gold(directory):
+    """Join the official dev questions with the gold answers by id (all ids must match).
+
+    Option letters with a gap (e.g. A, B, C, E) are relabelled A, B, C, D and the gold
+    letter is mapped too, so that letters always run A..N. The prompt is built from
+    question + options with the language-specific header (same as in training).
+    """
+    directory = Path(directory)
+    rows = []
+    for lang, (qfile, gfile) in DEV_GOLD_FILES.items():
+        with open(directory / qfile, encoding="utf-8") as f:
+            questions = [json.loads(l) for l in f if l.strip()]
+        with open(directory / gfile, encoding="utf-8") as f:
+            gold = {g["id"]: str(g["correct_answer"]).strip().upper() for g in map(json.loads, f) if g}
+        missing = {q["id"] for q in questions} ^ set(gold)
+        if missing:
+            raise SystemExit(f"{lang}: ids do not match between {qfile} and {gfile}: {sorted(missing)[:5]}")
+        for q in questions:
+            keys = sorted(q["options"])
+            mapping = {old: LETTERS[i] for i, old in enumerate(keys)}
+            rows.append({
+                "id": q["id"], "language": lang, "source": f"dev_gold_{lang}", "split": "dev_gold",
+                "question": q["question"],
+                "options": {mapping[k]: q["options"][k] for k in keys},
+                "num_choices": len(keys),
+                "_gold": mapping[gold[q["id"]]],
+            })
+    return rows
+
+
+def with_language_header(row):
+    """Replace the instruction line of a ready-made prompt by the header for the row's language.
+
+    The LLM-labelled test file uses the English header for every language, while training
+    uses a header in the language of the question.
+    """
+    header = LANGUAGE_PROMPTS.get(row.get("language"))
+    prompt = row.get("prompt")
+    if header and prompt and "\n\nQuestion:" in prompt:
+        row["prompt"] = header + prompt[prompt.index("\n\nQuestion:"):]
+    return row
 
 
 def smoke_subset(rows, per_language):
@@ -252,7 +311,11 @@ def parse_args():
     )
     p.add_argument("--mode", choices=list(MODES), default="validation",
                    help="validation = artifacts/public_task1_train.jsonl (split=validation); "
-                        "test = test_data_public/task1_final_test_public_data_label_by_LLMs.jsonl")
+                        "test = test_data_public/task1_final_test_public_data_label_by_LLMs.jsonl; "
+                        "dev_gold = gold/dev_gold/ (official dev questions + organizers' gold, git-ignored)")
+    p.add_argument("--lang-header", action="store_true",
+                   help="Replace the prompt's instruction line by the header in the question's language "
+                        "(as in training). Useful for --mode test, whose prompts all use the English header.")
     p.add_argument("--model", choices=[*MODELS, "both"], default="both")
     p.add_argument("--variant", choices=["lora", "base", "both"], default="lora",
                    help="lora = with adapter, base = without adapter, both = evaluate both")
@@ -290,7 +353,7 @@ def main():
         "ministral": Path(args.ministral_adapter) if args.ministral_adapter else MODELS["ministral"]["adapter"],
     }
 
-    out_name = args.mode + ("_smoke" if args.smoke is not None else "")
+    out_name = args.mode + ("_langheader" if args.lang_header else "") + ("_smoke" if args.smoke is not None else "")
     out_dir = Path(args.out_dir) if args.out_dir else RESULTS_DIR / out_name
 
     device = resolve_device(args.device)
@@ -324,7 +387,9 @@ def main():
         raise SystemExit(1)
 
     # ---------- data ----------
-    rows = load_rows(data_path, split=split)
+    rows = load_dev_gold(data_path) if data_path.is_dir() else load_rows(data_path, split=split)
+    if args.lang_header:
+        rows = [with_language_header(r) for r in rows]
     if not rows:
         raise SystemExit("No rows left after filtering. Check --split / --mode.")
     if args.smoke is not None:
