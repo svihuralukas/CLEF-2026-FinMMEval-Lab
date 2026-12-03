@@ -12,6 +12,9 @@ Run from task1_training_baselines/:
   python compare_runs.py results/dev_gold/*.json --ref qwen_lora --out results/dev_gold/stats.json
 
 Runs are matched by question id; only ids present in every run are compared.
+A run is named after its file (eval_qwen_lora.json -> qwen_lora); if two files share that name,
+the parent folder is added (test/qwen_lora vs test_langheader/qwen_lora).
+--group-by splits the questions by another per-question field, e.g. agreement_group (silver test).
 """
 import argparse
 import json
@@ -65,9 +68,17 @@ def main():
     ap.add_argument("--bootstrap", type=int, default=10000)
     ap.add_argument("--seed", type=int, default=2026)
     ap.add_argument("--out", help="Optional JSON file for all numbers")
+    ap.add_argument("--group-by", default="language",
+                    help="Per-question field used for the groups and the macro average (default: language)")
     args = ap.parse_args()
 
-    runs = {Path(p).stem.removeprefix("eval_"): load_run(p) for p in args.runs}
+    paths = [Path(p) for p in args.runs]
+    short = [p.stem.removeprefix("eval_") for p in paths]
+    if len(set(short)) != len(short):
+        short = [f"{p.parent.name}/{n}" for p, n in zip(paths, short)]
+    if len(set(short)) != len(short):
+        raise SystemExit(f"Run names are not unique even with their folders: {short}")
+    runs = {n: load_run(p) for n, p in zip(short, paths)}
     names = list(runs)
     ref = args.ref or names[0]
     if ref not in runs:
@@ -77,23 +88,23 @@ def main():
     dropped = {n: len(r) - len(ids) for n, r in runs.items() if len(r) != len(ids)}
     if dropped:
         print(f"Warning: ids not shared by all runs were skipped: {dropped}")
-    lang_of = {i: runs[ref][i].get("language", "unknown") for i in ids}
+    lang_of = {i: str(runs[ref][i].get(args.group_by, "unknown")) for i in ids}
     langs = sorted(set(lang_of.values()))
     groups = {"ALL": ids, **{l: [i for i in ids if lang_of[i] == l] for l in langs}}
 
-    out = {"n_questions": len(ids), "reference": ref, "runs": {}, "vs_reference": {}}
+    out = {"n_questions": len(ids), "reference": ref, "group_by": args.group_by, "runs": {}, "vs_reference": {}}
 
     print(f"\nQuestions compared: {len(ids)}   reference: {ref}\n")
-    print(f"{'run':<28} {'group':<10} {'n':>4} {'acc':>7}  95% Wilson")
+    print(f"{'run':<34} {'group':<10} {'n':>4} {'acc':>7}  95% Wilson")
     for name in names:
         res = {}
         for g, gids in groups.items():
             k = sum(runs[name][i]["ok"] for i in gids)
             lo, hi = wilson(k, len(gids))
             res[g] = {"correct": k, "n": len(gids), "acc": k / len(gids), "ci95": [lo, hi]}
-            print(f"{name:<28} {g:<10} {len(gids):>4} {k / len(gids):>7.3f}  [{lo:.3f}, {hi:.3f}]")
+            print(f"{name:<34} {g:<10} {len(gids):>4} {k / len(gids):>7.3f}  [{lo:.3f}, {hi:.3f}]")
         res["macro_avg"] = sum(res[l]["acc"] for l in langs) / len(langs)
-        print(f"{name:<28} {'macro':<10} {'':>4} {res['macro_avg']:>7.3f}\n")
+        print(f"{name:<34} {'macro':<10} {'':>4} {res['macro_avg']:>7.3f}\n")
         out["runs"][name] = res
 
     print(f"{'run vs ' + ref:<34} {'group':<10} {'diff':>7}  {'bootstrap 95%':<18} {'b/c':>7} {'McNemar p':>10}")

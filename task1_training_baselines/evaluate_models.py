@@ -17,7 +17,8 @@ Run from the project root (task1_training_baselines/):
   # Test set (LLM-labelled), baseline and LoRA for Ministral
   python evaluate_models.py --mode test --model ministral --variant both
 
-  # Official dev set with the organizers' gold answers (needs gold/dev_gold/, git-ignored)
+  # Official dev set with the organizers' gold answers (gold/dev_gold.jsonl, git-ignored;
+  # build it with: python data_cleaning/build_dev_gold.py)
   python evaluate_models.py --mode dev_gold --model both --variant both
 
 Expected jsonl row format:
@@ -59,28 +60,27 @@ MODELS = {
 }
 
 MODES = {
+    # Cleaned training file (data_cleaning/clean_train.py), split == validation (475 rows).
+    # The stage-1 numbers used the raw file: --data artifacts/public_task1_train.jsonl
     "validation": {
-        "data": ROOT / "artifacts" / "public_task1_train.jsonl",
+        "data": ROOT / "artifacts" / "cleaned" / "public_task1_train_clean.jsonl",
         "split": "validation",
     },
+    # Silver test with cleaning annotations; rows with exclude_from_eval are skipped
     "test": {
-        "data": ROOT / "test_data_public" / "task1_final_test_public_data_label_by_LLMs.jsonl",
+        "data": ROOT / "data_cleaning" / "output" / "test_annotated.jsonl",
         "split": None,  # None = use all rows
     },
-    # Official dev questions + organizers' gold answers (git-ignored, see load_dev_gold)
+    # Official dev questions + organizers' gold answers, built by data_cleaning/build_dev_gold.py
+    # (git-ignored, the single source of the dev set)
     "dev_gold": {
-        "data": ROOT / "gold" / "dev_gold",
+        "data": ROOT / "gold" / "dev_gold.jsonl",
         "split": None,
     },
 }
 
-# language: (official public dev questions, organizers' gold answers)
-DEV_GOLD_FILES = {
-    "english": ("english_task1_final_public.jsonl", "english_dev_gold.jsonl"),
-    "chinese": ("chinese_task1_final_public.jsonl", "chinese_dev_gold.jsonl"),
-    "arabic": ("arabic_task1_final_public.jsonl", "arabic_dev_gold.jsonl"),
-    "hindi": ("hindi_mcq_100_public.jsonl", "hindi_dev_gold.jsonl"),
-}
+# Optional row fields copied into the per-question predictions (for breakdowns in compare_runs.py)
+EXTRA_FIELDS = ("agreement_group",)
 
 RESULTS_DIR = ROOT / "results"
 
@@ -118,41 +118,15 @@ def load_rows(path, split=None):
         rows = [json.loads(l) for l in f if l.strip()]
     if split is not None:
         rows = [r for r in rows if r.get("split") == split]
+    excluded = [r["id"] for r in rows if r.get("exclude_from_eval")]
+    if excluded:
+        print(f"Skipping {len(excluded)} row(s) with exclude_from_eval: {excluded}")
+        rows = [r for r in rows if not r.get("exclude_from_eval")]
     for r in rows:
         gold = r.get("gold_answer") or r.get("answer") or r.get("label")
         if gold is None:
             raise ValueError(f"Row {r.get('id')} has no gold answer (gold_answer/answer/label).")
         r["_gold"] = str(gold).strip().upper()[:1]
-    return rows
-
-
-def load_dev_gold(directory):
-    """Join the official dev questions with the gold answers by id (all ids must match).
-
-    Option letters with a gap (e.g. A, B, C, E) are relabelled A, B, C, D and the gold
-    letter is mapped too, so that letters always run A..N. The prompt is built from
-    question + options with the language-specific header (same as in training).
-    """
-    directory = Path(directory)
-    rows = []
-    for lang, (qfile, gfile) in DEV_GOLD_FILES.items():
-        with open(directory / qfile, encoding="utf-8") as f:
-            questions = [json.loads(l) for l in f if l.strip()]
-        with open(directory / gfile, encoding="utf-8") as f:
-            gold = {g["id"]: str(g["correct_answer"]).strip().upper() for g in map(json.loads, f) if g}
-        missing = {q["id"] for q in questions} ^ set(gold)
-        if missing:
-            raise SystemExit(f"{lang}: ids do not match between {qfile} and {gfile}: {sorted(missing)[:5]}")
-        for q in questions:
-            keys = sorted(q["options"])
-            mapping = {old: LETTERS[i] for i, old in enumerate(keys)}
-            rows.append({
-                "id": q["id"], "language": lang, "source": f"dev_gold_{lang}", "split": "dev_gold",
-                "question": q["question"],
-                "options": {mapping[k]: q["options"][k] for k in keys},
-                "num_choices": len(keys),
-                "_gold": mapping[gold[q["id"]]],
-            })
     return rows
 
 
@@ -266,6 +240,7 @@ def evaluate(model, tok, rows, letter_ids, label):
         preds.append({
             "id": r.get("id"), "language": r.get("language"), "source": r.get("source"),
             "pred": pred, "gold": gold, "ok": ok,
+            **{k: r[k] for k in EXTRA_FIELDS if k in r},
         })
 
         if i % 50 == 0 or i == len(rows):
@@ -310,9 +285,9 @@ def parse_args():
         epilog=__doc__,
     )
     p.add_argument("--mode", choices=list(MODES), default="validation",
-                   help="validation = artifacts/public_task1_train.jsonl (split=validation); "
-                        "test = test_data_public/task1_final_test_public_data_label_by_LLMs.jsonl; "
-                        "dev_gold = gold/dev_gold/ (official dev questions + organizers' gold, git-ignored)")
+                   help="validation = artifacts/cleaned/public_task1_train_clean.jsonl (split=validation); "
+                        "test = data_cleaning/output/test_annotated.jsonl (silver labels); "
+                        "dev_gold = gold/dev_gold.jsonl (official gold, built by data_cleaning/build_dev_gold.py)")
     p.add_argument("--lang-header", action="store_true",
                    help="Replace the prompt's instruction line by the header in the question's language "
                         "(as in training). Useful for --mode test, whose prompts all use the English header.")
@@ -387,7 +362,7 @@ def main():
         raise SystemExit(1)
 
     # ---------- data ----------
-    rows = load_dev_gold(data_path) if data_path.is_dir() else load_rows(data_path, split=split)
+    rows = load_rows(data_path, split=split)
     if args.lang_header:
         rows = [with_language_header(r) for r in rows]
     if not rows:
