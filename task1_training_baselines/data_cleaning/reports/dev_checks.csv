@@ -1,0 +1,9 @@
+﻿id,check,details,related_id
+en-task1-final-dev-009,DV1_relabelled_options,ABCE -> ABCD; gold letter remapped the same way,
+zh-task1-final-dev-009,DV1_relabelled_options,ABCE -> ABCD; gold letter remapped the same way,
+ar-task1-final-dev-044,DV4_overlap_with_test_near_duplicate,sim=0.9295,ar-task1-final-test-040
+en-task1-final-dev-019,DV4_overlap_with_test_near_duplicate,sim=0.9761,en-task1-final-hidden-180
+en-task1-final-dev-038,DV4_overlap_with_test_near_duplicate,sim=0.9758,en-task1-final-hidden-087
+en-task1-final-dev-063,DV4_overlap_with_test_near_duplicate,sim=0.899,en-task1-final-hidden-069
+zh-task1-final-dev-019,DV4_overlap_with_test_near_duplicate,sim=0.9563,zh-task1-final-hidden-198
+zh-task1-final-dev-038,DV4_overlap_with_test_near_duplicate,sim=0.8768,zh-task1-final-hidden-181

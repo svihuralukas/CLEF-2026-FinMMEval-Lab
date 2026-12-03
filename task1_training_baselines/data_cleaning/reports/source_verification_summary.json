@@ -1,0 +1,9 @@
+{
+  "repaired_rows": 285,
+  "by_source_status": {
+    "arabic_accounting_train | ok": 249,
+    "bhashabench_en | ok": 2,
+    "cfa_cpa_chinese | ok": 27,
+    "cfa_cpa_english | ok": 7
+  }
+}

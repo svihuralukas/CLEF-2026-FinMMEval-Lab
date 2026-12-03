@@ -1,0 +1,3 @@
+﻿id_a,id_b,type,similarity,same_language,question_a,question_b
+en-task1-final-hidden-067,zh-task1-final-hidden-067,exact_after_normalization,1.0,False,The computation of recapture amounts is not necessary when the business use percentage of Section 179 or listed property exceeds:,The computation of recapture amounts is not necessary when the business use percentage of Section 179 or listed property exceeds:
+ar-task1-final-test-024,ar-task1-final-test-036,near_duplicate,0.9291,True,إذا انخفضت الالتزامات بمبلغ $20000، وانخفضت حقوق الملكية بمقدار $30000 خلال الفترة، فإن التأثير على إجمالي الأصول لنفس الفترة:,إذا انخفضت الالتزامات بملغ 20000$، وانخفضت حقوق الملكية بمقدار 30000$ خلال الفترة، فإن التأثير على إجمالي الأصول لنفس الفترة:

@@ -1,0 +1,4 @@
+﻿llm,file,records,newline_count,ends_with_newline,unique_ids,ids_renamed_hindi,missing_test_ids,extra_ids,invalid_answers,invalid_json_escape_ids
+claude,test_data_public/cache_LLM_labels/claude_task1_final_test_labeled.jsonl,800,800,True,800,0,0,0,0,
+gpt,test_data_public/cache_LLM_labels/gpt_task1_final_test_labeled.jsonl,800,800,True,800,200,0,0,0,
+gemini,test_data_public/cache_LLM_labels/gemini_task1_final_test_labeled.jsonl,800,799,False,800,200,0,0,0,en-task1-final-hidden-007|en-task1-final-hidden-020|en-task1-final-hidden-088|en-task1-final-hidden-146|en-task1-final-hidden-153|en-task1-final-hidden-155|en-task1-final-hidden-159|en-task1-final-hidden-170|en-task1-final-hidden-189|en-task1-final-hidden-200

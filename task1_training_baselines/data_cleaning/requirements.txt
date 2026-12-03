@@ -1,0 +1,7 @@
+# Extra packages for data_cleaning/
+numpy        # EN-ZH pairing (check_test_set.py)
+scipy        # EN-ZH pairing (Hungarian assignment)
+jieba        # EN-ZH pairing (Chinese word segmentation)
+pycccedict   # EN-ZH pairing (CC-CEDICT dictionary)
+pandas       # verify_against_source.py (reads the HF parquet cache)
+pyarrow      # verify_against_source.py
