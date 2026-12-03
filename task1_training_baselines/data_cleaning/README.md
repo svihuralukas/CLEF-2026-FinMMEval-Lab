@@ -36,13 +36,14 @@ python data_cleaning/run_all.py
 
 Krok 1 musí bežať pred krokom 4 (tréning sa kontroluje na únik dev otázok).
 
-Meranie presnosti silver labelov na dev sade (keď budú LLM labely k dev sade), samostatne:
+Meranie presnosti silver labelov na dev sade (návod: `gold/dev_labeling/batches/NAVOD.md`; výsledok 2026-12-03, len Claude Opus 5.5: 93,5 %, pozri `reports/silver_dev_accuracy.md`):
 
 ```bash
-python data_cleaning/silver_dev_eval.py prepare    # gold/dev_labeling/dev_for_labeling.jsonl
-# ... označiť tromi LLM -> gold/dev_labeling/{claude,gpt,gemini}_dev_labeled.jsonl
+python data_cleaning/silver_dev_eval.py prepare    # dávky na označenie -> gold/dev_labeling/batches/
+# ... každú dávku vložiť do nového chatu každého modelu, odpoveď uložiť do gold/dev_labeling/raw/<model>/
+python data_cleaning/silver_dev_eval.py collect    # -> gold/dev_labeling/{claude,gpt,gemini}_dev_labeled.jsonl
 python data_cleaning/silver_dev_eval.py sheet      # nezhody na ručné riešenie (bez gold)
-python data_cleaning/silver_dev_eval.py evaluate   # presnosť vs gold
+python data_cleaning/silver_dev_eval.py evaluate   # presnosť silver vs gold
 ```
 
 ## Ručné rozhodnutia (vstupy skriptov, idú do gitu)
@@ -51,6 +52,7 @@ python data_cleaning/silver_dev_eval.py evaluate   # presnosť vs gold
 |---|---|
 | `en_zh_pairs_review.csv` | kontrola EN–ZH dvojíc v teste |
 | `train_conflict_decisions.csv` | ktorá z dvoch rovnakých otázok s rôznou odpoveďou je správna (pravidlo D4) |
+| `dev_en_zh_pairs_review.csv` | kontrola EN–ZH dvojíc v dev sade (pravidlo „ZH dostane label EN“) |
 
 ## Čo kam patrí
 
