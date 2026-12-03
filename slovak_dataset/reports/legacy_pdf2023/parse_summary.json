@@ -1,0 +1,123 @@
+{
+  "pdf_pages": 355,
+  "questions_total": 1334,
+  "by_sector": {
+    "vseobecna_cast": 235,
+    "poistenie_zaistenie": 202,
+    "kapitalovy_trh": 208,
+    "vklady": 204,
+    "uvery": 182,
+    "dds": 196,
+    "sds": 107
+  },
+  "by_sector_level": {
+    "vseobecna_cast/vseobecna": 235,
+    "poistenie_zaistenie/stredny": 137,
+    "poistenie_zaistenie/vyssi": 65,
+    "kapitalovy_trh/stredny": 169,
+    "kapitalovy_trh/vyssi": 39,
+    "vklady/stredny": 146,
+    "vklady/vyssi": 58,
+    "uvery/stredny": 155,
+    "uvery/vyssi": 27,
+    "dds/stredny": 139,
+    "dds/vyssi": 57,
+    "sds/stredny": 81,
+    "sds/vyssi": 26
+  },
+  "by_number_of_correct": {
+    "0": 0,
+    "1": 1334,
+    "2+": 0
+  },
+  "by_number_of_correct_exact": {
+    "1": 1334
+  },
+  "questions_with_issues": 0,
+  "questions_with_info_notes": 2,
+  "issue_types": {
+    "info": 2
+  },
+  "lines_not_assigned": [],
+  "numbering_global": {
+    "first": 1,
+    "last": 1334,
+    "missing_numbers": [],
+    "duplicate_numbers": [],
+    "in_order": true
+  },
+  "numbering_by_section": {
+    "vseobecna_cast/vseobecna": {
+      "count": 235,
+      "first": 1,
+      "last": 235
+    },
+    "poistenie_zaistenie/stredny": {
+      "count": 137,
+      "first": 236,
+      "last": 372
+    },
+    "poistenie_zaistenie/vyssi": {
+      "count": 65,
+      "first": 373,
+      "last": 437
+    },
+    "kapitalovy_trh/stredny": {
+      "count": 169,
+      "first": 438,
+      "last": 606
+    },
+    "kapitalovy_trh/vyssi": {
+      "count": 39,
+      "first": 607,
+      "last": 645
+    },
+    "vklady/stredny": {
+      "count": 146,
+      "first": 646,
+      "last": 791
+    },
+    "vklady/vyssi": {
+      "count": 58,
+      "first": 792,
+      "last": 849
+    },
+    "uvery/stredny": {
+      "count": 155,
+      "first": 850,
+      "last": 1004
+    },
+    "uvery/vyssi": {
+      "count": 27,
+      "first": 1005,
+      "last": 1031
+    },
+    "dds/stredny": {
+      "count": 139,
+      "first": 1032,
+      "last": 1170
+    },
+    "dds/vyssi": {
+      "count": 57,
+      "first": 1171,
+      "last": 1227
+    },
+    "sds/stredny": {
+      "count": 81,
+      "first": 1228,
+      "last": 1308
+    },
+    "sds/vyssi": {
+      "count": 26,
+      "first": 1309,
+      "last": 1334
+    }
+  },
+  "hyphenation_joins": [
+    "q890a: spotrebiteľ-skom",
+    "q959a: spotrebiteľ-skom",
+    "q1065c: zamestnáva-teľskú",
+    "q1135b: zamestnáva-teľskej",
+    "q1148a: predpokla-daných"
+  ]
+}

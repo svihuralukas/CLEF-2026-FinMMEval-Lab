@@ -1,0 +1,7 @@
+# Source files and derived data stay out of the public repository until NBS consents
+raw/*.pdf
+raw/*.xml
+data/
+annotation/*.csv
+__pycache__/
+raw/*.zip
