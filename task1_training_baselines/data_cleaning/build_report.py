@@ -211,7 +211,16 @@ def main() -> None:
            "`silver_dev_eval.py` – dev sadu označia tie isté tri LLM rovnakým postupom ako test, nezhody sa vyriešia "
            "naslepo (bez gold) a výsledok sa porovná s gold: celkovo, po jazykoch, pre každé LLM a pre skupiny "
            "unanimous / majority / manual. Presnosť v skupinách sa potom použije ako odhad spoľahlivosti testových "
-           "labelov v rovnakých skupinách. Postup: `prepare` → označiť LLM → `sheet` → doplniť `resolved` → `evaluate`.", ""]
+           "labelov v rovnakých skupinách. Postup: `prepare` → označiť LLM → `collect` → `sheet` → doplniť `resolved` "
+           "→ `evaluate`. Pravidlo z testu: čínska otázka, ktorá je prekladom anglickej, dostane silver label anglického "
+           "originálu (dvojice: `dev_en_zh_pairs_review.csv`).", ""]
+    dp = read_csv(REPORT_DIR / "dev_en_zh_pairs.csv")
+    if dp:
+        paired = [r for r in dp if r["final_en_id"]]
+        md += [f"Dvojice EN–ZH v dev sade: {len(paired)}; čínske bez anglického náprotivku: "
+               + ", ".join(f"`{r['zh_id']}`" for r in dp if not r["final_en_id"]) + ". Poznámky z kontroly:", ""]
+        md += [f"- `{r['zh_id']}`: {r['note']}" for r in dp if r["note"]]
+        md.append("")
 
     # ------------------------------------------------------------ 5. limits
     md += ["## 5. Obmedzenia", "",

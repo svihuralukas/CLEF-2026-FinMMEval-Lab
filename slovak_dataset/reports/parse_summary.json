@@ -1,0 +1,65 @@
+{
+  "source": "otazky-2025-12-18.xml",
+  "xml_version_attribute": "2025-12-18",
+  "questions_total": 1334,
+  "by_sector": {
+    "vseobecna_cast": 235,
+    "poistenie_zaistenie": 202,
+    "kapitalovy_trh": 215,
+    "vklady": 204,
+    "uvery": 175,
+    "dds": 196,
+    "sds": 107
+  },
+  "by_sector_level": {
+    "vseobecna_cast/vseobecna": 235,
+    "poistenie_zaistenie/stredny": 137,
+    "poistenie_zaistenie/vyssi": 65,
+    "kapitalovy_trh/stredny": 169,
+    "kapitalovy_trh/vyssi": 46,
+    "vklady/stredny": 146,
+    "vklady/vyssi": 58,
+    "uvery/stredny": 149,
+    "uvery/vyssi": 26,
+    "dds/stredny": 139,
+    "dds/vyssi": 57,
+    "sds/stredny": 81,
+    "sds/vyssi": 26
+  },
+  "by_number_of_correct": {
+    "0": 0,
+    "1": 1334,
+    "2+": 0
+  },
+  "correct_position_in_source": "always first (SpravnaOdpoved precedes NespravnaOdpoved) -> letter A",
+  "questions_with_issues": 0,
+  "questions_with_info_notes": 1,
+  "issue_types": {
+    "info: question mark at the end of the correct answer instead of the question": 1
+  },
+  "texts_with_whitespace_collapsed": 47,
+  "oblast_values": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5"
+  ],
+  "okruh_values": [
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14"
+  ]
+}
