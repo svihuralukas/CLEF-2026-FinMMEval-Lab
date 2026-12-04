@@ -51,6 +51,9 @@ python compare_runs.py results/cascade/dev_gold/fused/eval_direct.json results/c
 
 Test celého reťazca bez GPU (náhodné výstupy): `--engine mock`.
 
+Slovenský dataset (PR #9) má rovnaký formát, `--data` berie priamo cestu k súboru, napr.
+`--data ../slovak_dataset/data/sk_nbs_test.jsonl` (5 možností A–E, posuny 0–4). τ sa vyberá na dev gold.
+
 Bez vLLM (CPU alebo menší model, aj s LoRA adaptérom z etapy 1): `--engine hf`. Na CPU `--dtype int8`
 (váhy sa načítajú v bf16, LoRA sa zlúči a lineárne vrstvy sa prevedú na dynamický int8). Takto sa dá
 zmerať permutačný debiasing na modeli z etapy 1:
