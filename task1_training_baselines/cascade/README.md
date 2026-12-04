@@ -13,6 +13,26 @@ a odpovede sa skombinujú podľa toho, ako veľmi si je model istý.
 inak sa otázka eskaluje na ensemble = priemer rozdelení z `direct`, `cot` a pri výpočtových otázkach aj `pot`.
 τ sa vyberá na inej sade, než na ktorej sa hodnotí (dev ↔ test).
 
+```mermaid
+flowchart TD
+    Q["otázka + možnosti A–J<br/>(EN / ZH / AR / HI)"] --> P["cyklické posuny možností<br/>(n posunov pre n možností)"]
+    P --> D["direct: skóre písmen pre každý posun<br/>Qwen3-32B, bez generovania"]
+    D --> DP["direct_perm: priemer cez posuny<br/>→ rozdelenie bez preferencie písmen"]
+    DP --> G{"max p ≥ τ ?"}
+    G -- áno --> A1["odpoveď z direct_perm"]
+    G -- nie --> T{"typ otázky<br/>(heuristika)"}
+    T -- concept --> C["cot: k riešení v thinking režime<br/>→ rozdelenie hlasov"]
+    T -- calc --> C
+    T -- calc --> PO["pot: k Python programov<br/>vykonanie v subprocese → hlasy"]
+    C --> E["ensemble: priemer rozdelení<br/>direct_perm + cot (+ pot pri calc)"]
+    PO --> E
+    DP --> E
+    E --> A2["odpoveď = argmax"]
+```
+
+Všetky tri reasonery bežia nad celou sadou raz (`run_reasoners.py`), kaskáda aj ablácie sa skladajú
+offline (`fuse.py`), takže jeden beh na GPU stačí na všetky porovnania.
+
 Prečo práve toto: v oficiálnom prehľade Task 1 (Xie et al., CEUR Vol-4283) žiadny z ôsmich zdokumentovaných
 systémov nevykonával kód ani nepoužil permutačný debiasing a routovanie podľa dôvery bolo len v analýze, ktorá
 nebola súčasťou odovzdaného systému. Otvorené modely 14–32B (DS@GT, TextSentinels) dosiahli 64–86 %.
