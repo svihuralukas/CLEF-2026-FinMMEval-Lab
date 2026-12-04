@@ -13,7 +13,7 @@ Run from task1_training_baselines/:
 
 Runs are matched by question id; only ids present in every run are compared.
 A run is named after its file (eval_qwen_lora.json -> qwen_lora); if two files share that name,
-the parent folder is added (test/qwen_lora vs test_langheader/qwen_lora).
+parent folders are added until they differ (test/qwen_lora vs test_langheader/qwen_lora).
 --group-by splits the questions by another per-question field, e.g. agreement_group (silver test).
 """
 import argparse
@@ -74,10 +74,12 @@ def main():
 
     paths = [Path(p) for p in args.runs]
     short = [p.stem.removeprefix("eval_") for p in paths]
-    if len(set(short)) != len(short):
-        short = [f"{p.parent.name}/{n}" for p, n in zip(paths, short)]
-    if len(set(short)) != len(short):
-        raise SystemExit(f"Run names are not unique even with their folders: {short}")
+    depth = 0
+    while len(set(short)) != len(short):          # add parent folders until the names differ
+        depth += 1
+        if depth > max(len(p.parts) for p in paths):
+            raise SystemExit(f"Run names are not unique even with their folders: {short}")
+        short = ["/".join([*p.parent.parts[-depth:], p.stem.removeprefix("eval_")]) for p in paths]
     runs = {n: load_run(p) for n, p in zip(short, paths)}
     names = list(runs)
     ref = args.ref or names[0]
