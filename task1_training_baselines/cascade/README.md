@@ -31,16 +31,29 @@ python compare_runs.py results/cascade/dev_gold/fused/eval_direct.json results/c
 
 Test celého reťazca bez GPU (náhodné výstupy): `--engine mock`.
 
+Bez vLLM (CPU alebo menší model, aj s LoRA adaptérom z etapy 1): `--engine hf`. Na CPU `--dtype int8`
+(váhy sa načítajú v bf16, LoRA sa zlúči a lineárne vrstvy sa prevedú na dynamický int8). Takto sa dá
+zmerať permutačný debiasing na modeli z etapy 1:
+
+```bash
+python cascade/run_reasoners.py --data dev_gold --engine hf --model Qwen/Qwen2.5-3B-Instruct     --adapter artifacts/qwen25_3b_task1_lora/final_adapter --dtype int8 --reasoners direct     --out-dir gold/results/cpu/qwen25_3b_lora/dev_gold
+python cascade/fuse.py --run-dir gold/results/cpu/qwen25_3b_lora/dev_gold --data dev_gold
+python cascade/analyze.py --run-dir gold/results/cpu/qwen25_3b_lora/dev_gold --data dev_gold
+```
+
+Výstupy, ktoré obsahujú gold odpovede (`eval_*.json`), patria pod `gold/` (git ich ignoruje).
+
 ## Súbory
 
 | súbor | obsah |
 |---|---|
 | `data.py` | načítanie sady (prompt sa rozparsuje parserom z `data_cleaning/`), typ otázky `calc` / `concept` (pevná heuristika) |
 | `prompts.py` | prompty pre `cot` a `pot`, parsovanie odpovedí |
-| `engines.py` | vLLM (GPU) a mock (CPU) |
+| `engines.py` | vLLM (GPU), transformers (`hf`, aj CPU int8 a LoRA) a mock (CPU) |
 | `executor.py` | vykonanie programov v samostatnom procese s časovým limitom (nie je to sandbox – spúšťať na Colab VM) |
 | `run_reasoners.py` | beh reasonerov, výstup `<out>/<reasoner>.jsonl`, pokračuje po prerušení |
 | `fuse.py` | všetky stratégie a ablácie offline, `eval_<stratégia>.json` pre `compare_runs.py`, krivka τ |
+| `analyze.py` | analýza chýb `direct` vs `direct_perm`: skreslenie pozície, kalibrácia (ECE), presnosť podľa skupín |
 
 ## Stratégie vo `fuse.py`
 

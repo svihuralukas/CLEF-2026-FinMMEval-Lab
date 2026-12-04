@@ -47,8 +47,12 @@ def parse_args():
     ap.add_argument("--data", default="dev_gold", help="dev_gold, test, or a path to a jsonl in project format")
     ap.add_argument("--out-dir", required=True)
     ap.add_argument("--reasoners", default="direct,cot,pot")
-    ap.add_argument("--engine", choices=["vllm", "mock"], default="vllm")
+    ap.add_argument("--engine", choices=["vllm", "hf", "mock"], default="vllm",
+                    help="vllm (GPU), hf (transformers, also CPU) or mock (random outputs)")
     ap.add_argument("--model", default="Qwen/Qwen3-32B-AWQ")
+    ap.add_argument("--adapter", help="hf engine: LoRA adapter directory (e.g. the stage-1 adapter)")
+    ap.add_argument("--dtype", default="auto", help="hf engine: float32 / bfloat16 / int8 (CPU, dynamic) / auto")
+    ap.add_argument("--threads", type=int, help="hf engine: torch CPU threads")
     ap.add_argument("--max-model-len", type=int, default=12288)
     ap.add_argument("--gpu-memory-utilization", type=float, default=0.90)
     ap.add_argument("--k", type=int, default=5, help="samples per question for cot and pot")
@@ -156,7 +160,8 @@ def main():
     print(f"data={data_path}  questions={len(rows)}  engine={args.engine}  model={args.model}")
 
     engine = make_engine(args.engine, args.model, max_model_len=args.max_model_len,
-                         gpu_memory_utilization=args.gpu_memory_utilization, seed=args.seed)
+                         gpu_memory_utilization=args.gpu_memory_utilization, seed=args.seed,
+                         adapter=args.adapter, dtype=args.dtype, threads=args.threads)
 
     for name in [n.strip() for n in args.reasoners.split(",") if n.strip()]:
         path = out_dir / f"{name}.jsonl"
@@ -179,7 +184,7 @@ def main():
         meta = {"reasoner": name, "model": getattr(engine, "name", args.model), "engine": args.engine,
                 "data": str(data_path), "data_sha256": hashlib.sha256(Path(data_path).read_bytes()).hexdigest(),
                 "questions": len(rows), "k": args.k, "cot_max_tokens": args.cot_max_tokens,
-                "pot_max_tokens": args.pot_max_tokens, "perms": not args.no_perms, "seed": args.seed,
+                "pot_max_tokens": args.pot_max_tokens, "perms": not args.no_perms, "seed": args.seed, "adapter": args.adapter,
                 "seconds_last_run": round(time.time() - t0, 1)}
         (out_dir / f"{name}.meta.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
     print("\nDone. Next: python cascade/fuse.py --run-dir", out_dir)

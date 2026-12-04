@@ -40,6 +40,9 @@ except Exception:
     pass
 
 TAUS = [0.5, 0.6, 0.7, 0.8, 0.85, 0.9, 0.95, 0.98, 0.99, 1.01]   # 1.01 = always escalate
+# reasoners (besides direct) a strategy cannot do without; strategies whose needs are missing are not reported
+NEEDS = {"cot1": {"cot"}, "cot_sc": {"cot"}, "pot_sc": {"pot"}, "ens_no_pot": {"cot"}, "ens_no_cot": {"pot"},
+         "ens_pot_all": {"cot", "pot"}}
 
 
 def read(path: Path) -> dict:
@@ -170,9 +173,12 @@ def main():
     per_q = decide(rows, direct, cot, pot)
     tau = select_tau(args.select_on, args.select_data) if args.select_on else args.tau
 
-    strategies = {name: {r["id"]: per_q[r["id"]]["dec"][name] for r in rows}
-                  for name in next(iter(per_q.values()))["dec"]}
-    strategies["cascade"] = cascade(rows, per_q, tau)
+    have = {n for n, d in (("cot", cot), ("pot", pot)) if d}
+    names = [n for n in next(iter(per_q.values()))["dec"]
+             if NEEDS.get(n, set()) <= have and (have or n in ("direct", "direct_perm"))]
+    strategies = {name: {r["id"]: per_q[r["id"]]["dec"][name] for r in rows} for name in names}
+    if have:
+        strategies["cascade"] = cascade(rows, per_q, tau)
 
     summary = {"tau": tau, "strategies": {}, "cascade_curve": [], "oracle": None, "diagnostics": {}}
     for name, answers in strategies.items():
@@ -188,7 +194,7 @@ def main():
         with open(out_dir / f"eval_{name}.json", "w", encoding="utf-8") as f:
             json.dump({"summary": s, "preds": preds}, f, ensure_ascii=False, indent=1)
 
-    for t in TAUS:
+    for t in TAUS if have else []:
         ans = cascade(rows, per_q, t)
         esc = sum(per_q[r["id"]]["conf"] < t for r in rows) / len(rows)
         s = summarise(rows, ans)["ALL"]
@@ -212,9 +218,10 @@ def main():
         print(f"{name:<15}" + "".join(f"{s[c]['acc']:>10.3f}" if c in s else f"{'-':>10}" for c in cols)
               + f"{s['ALL']['avg_gen_tokens']:>10.0f}")
     print(f"{'oracle':<15}{summary['oracle']:>10.3f}")
-    print(f"\ncascade (tau = {tau}); curve:")
-    for c in summary["cascade_curve"]:
-        print(f"  tau {c['tau']:<5} escalated {c['escalated']:.2f}  acc {c['acc']:.3f}  gen tokens {c['avg_gen_tokens']:.0f}")
+    if have:
+        print(f"\ncascade (tau = {tau}); curve:")
+        for c in summary["cascade_curve"]:
+            print(f"  tau {c['tau']:<5} escalated {c['escalated']:.2f}  acc {c['acc']:.3f}  gen tokens {c['avg_gen_tokens']:.0f}")
     print("diagnostics:", summary["diagnostics"])
     print(f"\nSaved: {out_dir}")
 

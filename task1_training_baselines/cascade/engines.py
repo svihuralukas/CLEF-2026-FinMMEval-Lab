@@ -60,6 +60,104 @@ class VLLMEngine:
                  for o in out.outputs] for out in outs]
 
 
+class HFEngine:
+    """transformers back-end for machines without vLLM (CPU, small models, optional LoRA adapter).
+
+    dtype "int8" (CPU): weights are loaded in bf16, the LoRA adapter is merged, and every decoder layer's
+    Linear modules are converted to dynamic int8 one layer at a time (fits a 3B model into ~5 GB RAM and
+    runs much faster than bf16 on CPUs without bf16 instructions). Small numeric differences from a
+    bf16 GPU run are expected.
+
+    score() reuses the key/value cache of the longest token prefix shared with the previous prompt
+    (the question part is the same for every shift of the options) and, when every continuation is
+    a single token (option letters), takes one forward pass per distinct prompt.
+    """
+
+    def __init__(self, model: str, adapter: str | None = None, dtype: str = "auto", seed: int = 2026,
+                 threads: int | None = None, **_):
+        import torch
+        from transformers import AutoModelForCausalLM, AutoTokenizer
+        if threads:
+            torch.set_num_threads(threads)
+        torch.manual_seed(seed)
+        self.torch = torch
+        self.device = "cuda" if torch.cuda.is_available() else "cpu"
+        if dtype == "auto":
+            dtype = "bfloat16" if self.device == "cuda" else "float32"
+        load_dtype = "bfloat16" if dtype == "int8" else dtype
+        self.tok = AutoTokenizer.from_pretrained(model)
+        self.model = AutoModelForCausalLM.from_pretrained(model, dtype=getattr(torch, load_dtype)).to(self.device)
+        if adapter:
+            from peft import PeftModel
+            self.model = PeftModel.from_pretrained(self.model, adapter).merge_and_unload()
+        if dtype == "int8":
+            for layer in self.model.model.layers:
+                layer.float()
+                torch.ao.quantization.quantize_dynamic(layer, {torch.nn.Linear}, dtype=torch.qint8, inplace=True)
+            self.model.float()
+        self.model.eval()
+        self.name = model + (f" + {adapter}" if adapter else "") + (" (int8)" if dtype == "int8" else "")
+        self._ids, self._cache = [], None
+
+    def chat(self, user_text: str, thinking: bool) -> str:
+        kw = {"enable_thinking": thinking} if "enable_thinking" in (self.tok.chat_template or "") else {}
+        return self.tok.apply_chat_template([{"role": "user", "content": user_text}], tokenize=False,
+                                            add_generation_prompt=True, **kw)
+
+    def _last_logprobs(self, text: str):
+        from transformers import DynamicCache
+        ids = self.tok.encode(text, add_special_tokens=False)
+        k = 0
+        while k < min(len(ids) - 1, len(self._ids)) and ids[k] == self._ids[k]:
+            k += 1
+        if k == 0 or self._cache is None:
+            self._cache, k = DynamicCache(), 0
+        elif k < len(self._ids):
+            self._cache.crop(k - len(self._ids))          # negative = number of tokens to drop
+        x = self.torch.tensor([ids[k:]], device=self.device)
+        with self.torch.no_grad():
+            out = self.model(input_ids=x, past_key_values=self._cache, use_cache=True, logits_to_keep=1)
+        self._cache, self._ids = out.past_key_values, ids
+        return self.torch.log_softmax(out.logits[0, -1].float(), -1)
+
+    def score(self, prefixes: list[str], continuations: list[str]) -> list[float]:
+        cont_ids = [self.tok.encode(c, add_special_tokens=False) for c in continuations]
+        if all(len(c) == 1 for c in cont_ids):
+            cache, scores = {}, []
+            for prefix, c in zip(prefixes, cont_ids):
+                if prefix not in cache:
+                    cache = {prefix: self._last_logprobs(prefix)}   # prefixes arrive grouped
+                scores.append(float(cache[prefix][c[0]]))
+            return scores
+        scores = []
+        for prefix, cont in zip(prefixes, continuations):
+            base = self.tok.encode(prefix, add_special_tokens=False)
+            full = self.tok.encode(prefix + cont, add_special_tokens=False)
+            ids = self.torch.tensor([full], device=self.device)
+            with self.torch.no_grad():
+                lp = self.torch.log_softmax(self.model(ids).logits[0].float(), -1)
+            scores.append(float(sum(lp[i - 1, full[i]] for i in range(max(len(base), 1), len(full)))))
+        return scores
+
+    def generate(self, prompts: list[str], n: int, temperature: float, top_p: float, top_k: int,
+                 max_tokens: int) -> list[list[dict]]:
+        res = []
+        for p in prompts:
+            ids = self.tok(p, return_tensors="pt", add_special_tokens=False).to(self.device)
+            with self.torch.no_grad():
+                out = self.model.generate(**ids, do_sample=True, temperature=temperature, top_p=top_p, top_k=top_k,
+                                          max_new_tokens=max_tokens, num_return_sequences=n,
+                                          pad_token_id=self.tok.pad_token_id or self.tok.eos_token_id)
+            samples = []
+            for seq in out[:, ids["input_ids"].shape[1]:]:
+                gen = [t for t in seq.tolist() if t != (self.tok.pad_token_id or self.tok.eos_token_id)]
+                finished = len(gen) < max_tokens
+                samples.append({"text": self.tok.decode(gen, skip_special_tokens=True), "tokens": len(gen),
+                                "finished": finished})
+            res.append(samples)
+        return res
+
+
 class MockEngine:
     """Random outputs in the right format - for testing the pipeline without a GPU."""
 
@@ -103,4 +201,7 @@ class MockEngine:
 def make_engine(kind: str, model: str, **kwargs):
     if kind == "mock":
         return MockEngine(**kwargs)
+    if kind == "hf":
+        return HFEngine(model, **kwargs)
+    kwargs.pop("adapter", None), kwargs.pop("dtype", None), kwargs.pop("threads", None)
     return VLLMEngine(model, **kwargs)
