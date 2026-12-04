@@ -107,16 +107,51 @@ Po debiasingu sú otázky s dôverou ≥ 0,7 správne v 92 % prípadov; bez debi
 model z etapy 1 je však takých otázok málo (15 %), takže kaskáda by väčšinu otázok eskalovala – pre
 Qwen3-32B očakávame vyššie pokrytie (meria sa v Colabe).
 
-## 4. Čo ešte chýba
+## 4. Overenie na silver teste (799 otázok)
+
+Model z etapy 1 (LoRA, CPU int8), rovnaký postup. Silver labely nie sú oficiálne gold – `agreement_group`
+hovorí, či sa na nich zhodli všetci anotátori (`unanimous`, 543), väčšina (237) alebo sa riešili ručne (19).
+
+| | ALL [95 % Wilson] | AR | ZH | EN | HI | calc | concept | ECE |
+|---|---|---|---|---|---|---|---|---|
+| etapa 1 (`direct`) | 0,424 [0,390; 0,459] | 0,540 | 0,397 | 0,475 | 0,285 | 0,280 | 0,470 | 0,199 |
+| + debiasing (`direct_perm`) | **0,446** [0,411; 0,480] | 0,540 | 0,452 | 0,515 | 0,275 | 0,316 | 0,487 | 0,068 |
+| rozdiel | +0,021 | +0,000 | +0,055 | +0,040 | −0,010 | +0,036 | +0,017 | |
+
+Párovo: bootstrap 95 % [−0,013; +0,055], McNemar b/c = 86/103, p = 0,244. Na jednomyseľne označených
+otázkach +0,033 (p = 0,136). Odpoveď sa mení medzi posunmi v 78,6 % otázok.
+
+Čo z toho vyplýva:
+- **Smer sa zopakoval** (dev +0,044, test +0,021), ale ani na jednej sade samostatne nie je zisk
+  v presnosti významný. Zisk je v ZH a EN, v AR a HI nie – presne tam, kde sú správne odpovede
+  sústredené na B/C (oddiel 2), takže odstránenie preferencie písmen tam nepomôže.
+- **Kalibrácia sa zlepšila robustne:** ECE 0,199 → 0,068 (dev 0,180 → 0,059). Pri dôvere ≥ 0,8 je po
+  debiasingu správnych 87 % odpovedí (pokrytie 12 %), bez neho 66 % (pokrytie 23 %). To je vlastnosť,
+  na ktorej stojí prah kaskády.
+
+**Analýza: rozloženie písmen v dátach (`direct_perm_prior`).** Ak sa pravdepodobnosti po debiasingu
+prenásobia rozložením správnych písmen odhadnutým na *druhej* sade (dev ↔ test, po jazykoch):
+
+| | dev gold | silver test |
+|---|---|---|
+| `direct_perm` | 0,467 | 0,446 |
+| `direct_perm_prior` | 0,503 (AR 0,660, HI 0,360) | 0,496 (AR 0,610, HI 0,350) |
+
+Asi +0,04 až +0,05 sa dá získať len znalosťou toho, že v AR/HI býva správne B alebo C. Je to vlastnosť
+týchto dát, nie finančné znalosti modelu, a prior sa odhaduje z gold odpovedí. Preto to nie je súčasť
+metódy, len vysvetlenie, prečo sú výsledky po jazykoch také rozdielne. Pri porovnávaní systémov na tejto
+úlohe treba s týmto skreslením rátať.
+
+## 5. Čo ešte chýba
 
 | beh | kde | stav |
 |---|---|---|
-| základný Qwen2.5-3B (bez LoRA) ± debiasing, dev gold | lokálne CPU | hotové (vyššie) |
-| Qwen2.5-3B + LoRA ± debiasing, silver test (799) | lokálne CPU | beží (~5 h) |
+| základný Qwen2.5-3B (bez LoRA) ± debiasing, dev gold | lokálne CPU | hotové (oddiel 3) |
+| Qwen2.5-3B + LoRA ± debiasing, silver test (799) | lokálne CPU | hotové (oddiel 4) |
 | Qwen3-32B-AWQ: `direct`, `cot` (k=5), `pot` (k=5), kaskáda, ablácie | Colab A100 (`notebooks/cascade_qwen3_colab.ipynb`) | pripravené |
 | slovenský dataset (PR #9) | – | čaká na review |
 
-## 5. Reprodukovanie
+## 6. Reprodukovanie
 
 ```bash
 # z task1_training_baselines/, gold súbory v gold/dev_gold/
