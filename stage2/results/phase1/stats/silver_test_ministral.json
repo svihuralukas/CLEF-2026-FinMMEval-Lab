@@ -1,0 +1,157 @@
+{
+  "n_questions": 800,
+  "reference": "E0/ministral_lora",
+  "group_by": "language",
+  "runs": {
+    "E0/ministral_lora": {
+      "ALL": {
+        "correct": 497,
+        "n": 800,
+        "acc": 0.62125,
+        "ci95": [
+          0.587131920444325,
+          0.6542091596888753
+        ]
+      },
+      "arabic": {
+        "correct": 143,
+        "n": 200,
+        "acc": 0.715,
+        "ci95": [
+          0.648845269187895,
+          0.773050948267227
+        ]
+      },
+      "chinese": {
+        "correct": 91,
+        "n": 200,
+        "acc": 0.455,
+        "ci95": [
+          0.38748099090226035,
+          0.5242151496303886
+        ]
+      },
+      "english": {
+        "correct": 122,
+        "n": 200,
+        "acc": 0.61,
+        "ci95": [
+          0.5409361758928832,
+          0.6749177028050861
+        ]
+      },
+      "hindi": {
+        "correct": 141,
+        "n": 200,
+        "acc": 0.705,
+        "ci95": [
+          0.6384115802925058,
+          0.7638615572809827
+        ]
+      },
+      "macro_avg": 0.62125
+    },
+    "E1/ministral_lora": {
+      "ALL": {
+        "correct": 460,
+        "n": 800,
+        "acc": 0.575,
+        "ci95": [
+          0.5404654236649771,
+          0.608817718685456
+        ]
+      },
+      "arabic": {
+        "correct": 132,
+        "n": 200,
+        "acc": 0.66,
+        "ci95": [
+          0.5918836703220929,
+          0.7220856077840445
+        ]
+      },
+      "chinese": {
+        "correct": 85,
+        "n": 200,
+        "acc": 0.425,
+        "ci95": [
+          0.35853495209243025,
+          0.4942919487953179
+        ]
+      },
+      "english": {
+        "correct": 114,
+        "n": 200,
+        "acc": 0.57,
+        "ci95": [
+          0.500703604055383,
+          0.636657955116052
+        ]
+      },
+      "hindi": {
+        "correct": 129,
+        "n": 200,
+        "acc": 0.645,
+        "ci95": [
+          0.5765198448160798,
+          0.7080148134676072
+        ]
+      },
+      "macro_avg": 0.575
+    }
+  },
+  "vs_reference": {
+    "E1/ministral_lora": {
+      "ALL": {
+        "diff": -0.04625,
+        "bootstrap_ci95": [
+          -0.08125,
+          -0.0125
+        ],
+        "only_ref_correct": 118,
+        "only_run_correct": 81,
+        "mcnemar_p": 0.010529721671611763
+      },
+      "arabic": {
+        "diff": -0.055,
+        "bootstrap_ci95": [
+          -0.12,
+          0.01
+        ],
+        "only_ref_correct": 28,
+        "only_run_correct": 17,
+        "mcnemar_p": 0.1351564508456704
+      },
+      "chinese": {
+        "diff": -0.03,
+        "bootstrap_ci95": [
+          -0.105,
+          0.045
+        ],
+        "only_ref_correct": 33,
+        "only_run_correct": 27,
+        "mcnemar_p": 0.5189580031896518
+      },
+      "english": {
+        "diff": -0.04,
+        "bootstrap_ci95": [
+          -0.105,
+          0.025
+        ],
+        "only_ref_correct": 26,
+        "only_run_correct": 18,
+        "mcnemar_p": 0.2912152365458951
+      },
+      "hindi": {
+        "diff": -0.06,
+        "bootstrap_ci95": [
+          -0.13,
+          0.01
+        ],
+        "only_ref_correct": 31,
+        "only_run_correct": 19,
+        "mcnemar_p": 0.11892045255943628
+      }
+    }
+  }
+}

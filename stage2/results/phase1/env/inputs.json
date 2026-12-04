@@ -1,0 +1,19 @@
+{
+  "repo_branch": "main",
+  "repo_commit": "77636c4",
+  "gpu": "NVIDIA A100-SXM4-40GB",
+  "date": "2026-12-04",
+  "compare_runs_sha256": "f8314b070d06679c36beb66b41195cf82117c1016b45b2ed688f224eaa8b010a",
+  "files": {
+    "train_clean": {
+      "file": "public_task1_train_clean.jsonl",
+      "sha256": "381730c685ca38964796ab68cff928823d6651474c36c9ee1da415201cb8aad1",
+      "rows": 9506
+    },
+    "dev_gold": {
+      "file": "dev_gold.jsonl",
+      "sha256": "f3183b0801f92357e2abe020afb1867d147f3856a173241e2cbef8c9351a76d6",
+      "rows": 338
+    }
+  }
+}
