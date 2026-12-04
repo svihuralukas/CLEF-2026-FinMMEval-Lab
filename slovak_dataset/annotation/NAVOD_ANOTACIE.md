@@ -151,4 +151,23 @@ Interpretácia kappy (Landis & Koch): ≤ 0,20 slabá, 0,21–0,40 mierna, 0,41�
 
 ## Zmeny návodu po pilote
 
-(doplniť)
+Spoločný pilot sa nekonal. Anotátori (dvaja členovia tímu) anotovali podľa tohto návodu a ťaháku
+`Anotacia_tahak.pdf` (príloha návodu, rozhodovacie kroky ku každému poľu). Počas anotácie (4. 12. 2026) sa
+spresnili tieto pravidlá; časť z nich nemal k dispozícii jeden z anotátorov, čo vysvetľuje väčšinu nezhôd v `typ_otazky`:
+
+- **Ustanovenia o konkrétnom finančnom produkte** (poistná, úverová, vkladová zmluva, zmluva o obstaraní kúpy
+  alebo predaja cenného papiera) → `pravna_regulacna`, aj keď sú v Občianskom alebo Obchodnom zákonníku.
+- **Všeobecné právo** bez vzťahu k finančnému trhu (záložné právo, ručenie, premlčanie, obchodné spoločnosti,
+  živnosti, rodinné a **trestné právo**) → `vseobecne_pravo`.
+- **Dane:** zdanenie konkrétnych finančných produktov (poistné plnenia, úroky z vkladov, výnosy z cenných papierov,
+  daňový bonus k úveru na bývanie) → `pravna_regulacna`; všeobecné daňové právo → `vseobecne_pravo`.
+- **Číslo z predpisu** (limit, lehota, stupnica) patrí k predpisu, nie k `faktograficka`.
+- **Výpočet dátumu** je `vypoctova` len vtedy, ak treba niečo naozaj dopočítať; ak je dátum priamo v zadaní, rozhoduje predpis.
+- **Opakujúce sa alebo podobné znenie** s inou otázkou nie je chyba kvality → `ok`.
+- **zavislost_od_SR:** pri pochybnosti `ano` a poznámka „váham“.
+- **kvalita `zastarana`** sa systematicky nehodnotila (anotátori bez právneho vzdelania znenie predpisov neoverovali).
+
+Riešenie nezhôd (4. 12. 2026): ku každej z 253 nezhôd navrhol finálnu hodnotu so zdôvodnením LLM (Claude Opus 5.5)
+podľa tohto návodu a dohôd vyššie; oba anotátori návrhy spoločne skontrolovali a všetky schválili (`riesenie_nezhod.xlsx`,
+stĺpec `final` v `disagreements.csv`). Kappa v `reports/agreement.md` je vypočítaná z nezávislej anotácie pred riešením nezhôd.
+

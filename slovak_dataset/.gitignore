@@ -5,3 +5,11 @@ data/
 annotation/*.csv
 __pycache__/
 raw/*.zip
+annotation/*.xlsx
+annotation/*.docx
+# reports that contain NBS question texts; text-free copies are in public/reports/
+reports/duplicates.csv
+reports/filtered_out.csv
+reports/parse_issues.csv
+reports/spot_check.csv
+reports/legacy_pdf2023/parse_issues.csv

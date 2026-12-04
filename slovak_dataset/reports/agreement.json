@@ -1,0 +1,59 @@
+{
+  "n": 265,
+  "typ_otazky": {
+    "percent_agreement": 57.7,
+    "cohen_kappa": 0.4073,
+    "counts_A": {
+      "vseobecne_pravo": 59,
+      "pravna_regulacna": 130,
+      "konceptualna": 56,
+      "faktograficka": 18,
+      "vypoctova": 2
+    },
+    "counts_B": {
+      "vseobecne_pravo": 100,
+      "pravna_regulacna": 80,
+      "konceptualna": 61,
+      "faktograficka": 24
+    }
+  },
+  "narocnost": {
+    "percent_agreement": 63.4,
+    "cohen_kappa": 0.0893,
+    "counts_A": {
+      "1": 25,
+      "2": 214,
+      "3": 26
+    },
+    "counts_B": {
+      "1": 46,
+      "2": 187,
+      "3": 32
+    },
+    "weighted_kappa_quadratic": 0.2487
+  },
+  "zavislost_od_SR": {
+    "percent_agreement": 85.7,
+    "cohen_kappa": 0.6476,
+    "counts_A": {
+      "ano": 196,
+      "nie": 69
+    },
+    "counts_B": {
+      "ano": 184,
+      "nie": 81
+    }
+  },
+  "kvalita": {
+    "percent_agreement": 97.7,
+    "cohen_kappa": 0.2457,
+    "counts_A": {
+      "ok": 259,
+      "nejednoznacna": 6
+    },
+    "counts_B": {
+      "ok": 263,
+      "chybna": 2
+    }
+  }
+}

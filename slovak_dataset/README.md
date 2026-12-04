@@ -18,8 +18,7 @@ z 5 možností (A–E) s jednou správnou odpoveďou. Formát je rovnaký ako pr
 
 **Podmienky použitia:** stránka NBS uvádza „Na študijné účely si môžete stiahnuť“ a „Všetky práva vyhradené“.
 Dataset preto používame len na študijné účely v rámci predmetu. Pri každom použití uvádzame zdroj (NBS, verzia
-2025-12-18). **Verejne ho zverejníme až po súhlase NBS.** Dovtedy idú do verejného repozitára len skripty,
-návod a súhrnné štatistiky. Súbory `raw/`, `data/` a `annotation/*.csv` sú v `.gitignore`.
+2025-12-18). **Texty otázok preto nezverejňujeme** – verejné sú len skripty, návod, anotácie bez textov a súhrnné štatistiky (pozri „Zverejnenie a reprodukcia“). Súbory `raw/`, `data/`, `annotation/*.csv|xlsx` a reporty s textami sú v `.gitignore`.
 
 ## Spustenie
 
@@ -121,3 +120,30 @@ a sektor a stupeň v hlavičke strany. Výsledok: **10/10**.
 - **Správnosť odpovedí** preberáme od NBS bez nezávislého overenia. Prípadné chyby označia anotátori.
 - **Prompt:** inštrukcia je po anglicky (rovnako ako testová sada Task 1), otázky sú po slovensky.
 - **Heuristika duplicít** (najviac 5 vložených slov, Jaccard ≥ 0,9) nemusí zachytiť všetky preformulované duplicity.
+
+## Zverejnenie a reprodukcia (bez textov otázok)
+
+Texty otázok NBS sa nezverejňujú (pozri `LICENSE.md`). Verejne sú dostupné skripty, návod, ťahák, datasheet a
+**naše anotácie bez textov** v `public/`:
+
+- `public/annotations.csv` – pre každú otázku `id`, číslo otázky v NBS, sektor, stupeň, split; pri teste aj
+  anotácie A, B (nezávislé, z nich je kappa) a finálne hodnoty po riešení nezhôd, stĺpec `in_fin_only`,
+- `public/split.csv` – rozdelenie train/test,
+- `public/reports/` – reporty bez stĺpcov s textom otázok.
+
+Reprodukcia celého datasetu:
+
+```bash
+pip install -r slovak_dataset/requirements.txt
+python slovak_dataset/scripts/download_source.py   # stiahne XML + PDF od NBS a overí SHA-256
+python slovak_dataset/scripts/run_all.py           # train / test
+```
+
+Finálne testové sady (`sk_nbs_test_final*.jsonl`) vzniknú spojením `data/sk_nbs_test.jsonl` s finálnymi
+anotáciami z `public/annotations.csv` podľa `id`. Ak NBS súbor verzie 2025-12-18 nahradí, `download_source.py`
+ohlási nezhodu kontrolného súčtu; pôvodnú verziu na overenie poskytne tím.
+`public/` sa generuje príkazom `python slovak_dataset/scripts/make_public.py`.
+
+Anotácia (4. 12. 2026): 2 anotátori (členovia tímu), 265 testových otázok, zhoda v `reports/agreement.md`
+(typ otázky κ = 0,41, náročnosť κ = 0,09 / vážená 0,25, závislosť od SR κ = 0,65, kvalita 97,7 % zhoda, κ = 0,25).
+Finálne: test 265, `fin_only` 209 (bez 56 otázok `vseobecne_pravo`).
