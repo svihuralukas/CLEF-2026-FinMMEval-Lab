@@ -15,8 +15,8 @@ regenerated in `reports/pipeline_report.md` on every run.
 
 - **Instances.** 1,325 questions after cleaning (`data/sk_nbs_full.jsonl`), split into train 1,060
   (`sk_nbs_train.jsonl`) and test 265 (`sk_nbs_test.jsonl`). After annotation:
-  - `sk_nbs_test_final.jsonl`: test without questions marked erroneous or outdated,
-  - `sk_nbs_test_final_fin_only.jsonl`: additionally without general-law questions.
+  - `sk_nbs_test_final.jsonl`: test without questions marked erroneous or outdated – **265** (none excluded),
+  - `sk_nbs_test_final_fin_only.jsonl`: additionally without general-law questions – **209** (56 removed).
 - **Fields.**
   - `id` (`sk-nbs-2025-NNNN`), `source` (`nbs_odborna_skuska_2025-12-18`), `language` (`slovak`)
   - `prompt`: English instruction header identical to the Task 1 test set, followed by the Slovak question
@@ -83,16 +83,29 @@ regenerated in `reports/pipeline_report.md` on every run.
     Jaccard ≥ 0.9.
   - Rationale: only part of the data needs independent human annotation; the annotated test split serves
     for evaluation, the train split for few-shot examples or fine-tuning.
-- **Annotation (test split only).** Two annotators work independently, following
-  `annotation/NAVOD_ANOTACIE.md`, after a joint 20-question pilot on train questions. They label:
+- **Annotation (test split only, 2026-12-04).** Two annotators (team members, no legal or financial
+  training) labelled all 265 test questions independently in spreadsheets, following
+  `annotation/NAVOD_ANOTACIE.md` and the one-page cheat sheet `annotation/Anotacia_tahak.pdf`. No joint pilot
+  was held; rules clarified during annotation are listed at the end of the guideline. Fields:
   - question type: regulation of the financial market, general law, conceptual, factual, computational;
-  - difficulty 1–3;
+  - difficulty 1–3 (perceived by a non-expert);
   - dependence on Slovak law or institutions;
-  - quality.
+  - quality (outdated answers were not assessed systematically – no verification against current law).
 
-  Agreement is measured with Cohen's κ per field (quadratic-weighted κ for difficulty) in
-  `scripts/agreement.py`. Disagreements are resolved jointly. The correct answer itself is never
-  re-labelled.
+  Agreement (`scripts/agreement.py`, `reports/agreement.md`):
+
+  | field | % agreement | Cohen κ |
+  |---|---:|---:|
+  | question type | 57.7 | 0.41 (moderate) |
+  | difficulty | 63.4 | 0.09 (quadratic-weighted 0.25) |
+  | dependence on Slovakia | 85.7 | 0.65 (substantial) |
+  | quality | 97.7 | 0.25 (prevalence effect: almost all `ok`) |
+
+  Analysis of the 253 field-level disagreements (185 questions): `reports/agreement_analysis.md`. Final values
+  were proposed by an LLM (Claude Opus 5.5) with a justification and reviewed and approved by both annotators.
+  κ is computed from the independent annotation, before resolution. The correct answer itself is never
+  re-labelled. Final test labels: regulation 136, conceptual 58, general law 56, factual 15; difficulty
+  1/2/3 = 43/197/25; dependent on Slovakia 193.
 
 ## Uses
 
@@ -112,16 +125,22 @@ regenerated in `reports/pipeline_report.md` on every run.
   law rather than financial reasoning; the `fin_only` variant removes general-law questions.
 - **Legal changes after 2025-12-18** may make answers outdated. This is only checked in the test split.
 - **Source correctness** is assumed; it is not independently verified beyond annotation.
+- **Annotators without domain training;** difficulty labels are subjective (κ = 0.09) – use the NBS `level` for analyses by difficulty.
 - **Mixed-language prompt.** English instruction header, Slovak content.
 
 ## Distribution and terms of use
 
-- **Terms.** The NBS page states that the questions may be downloaded for study purposes ("Na študijné účely si
-  môžete stiahnuť") and that all rights are reserved ("Všetky práva vyhradené").
-- **Current use.** The dataset is used for study purposes within the course only. Always cite the source
-  (NBS, version 2025-12-18).
-- **Public release** happens only after NBS consents. Until then only code, the annotation guide and
-  aggregate statistics are public; `raw/`, `data/` and the annotation sheets are git-ignored.
+- **Terms of the source.** The NBS page states that the questions may be downloaded for study purposes
+  ("Na študijné účely si môžete stiahnuť") and that all rights are reserved ("Všetky práva vyhradené").
+- **What is public** (`LICENSE.md`): code (MIT); annotations of both annotators and final labels, the
+  train/test split by id and text-free reports in `public/`, the guideline, cheat sheet and this datasheet
+  (CC BY 4.0).
+- **What is not public:** question and answer texts (`raw/`, `data/`, annotation spreadsheets, reports with
+  question texts are git-ignored).
+- **Reconstruction.** `scripts/download_source.py` downloads the NBS XML/PDF and verifies the SHA-256 of
+  version 2025-12-18; `scripts/run_all.py` then rebuilds identical train/test files, and the final test files
+  are obtained by joining with `public/annotations.csv` by `id`. If NBS replaces the file, the checksum check
+  fails; the team can provide the original version for verification.
 
 ## Maintenance
 

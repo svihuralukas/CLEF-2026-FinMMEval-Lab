@@ -97,10 +97,10 @@ Všetky čísla generuje pri každom spustení `reports/pipeline_report.md`.
 6. **Anotácia testu:** návod je v `annotation/NAVOD_ANOTACIE.md`.
    - Typy otázok: `pravna_regulacna`, `vseobecne_pravo`, `konceptualna`, `faktograficka`, `vypoctova`.
    - Postup:
-     1. pilot na 20 otázkach z trainu (`pilot20.csv`), anotátori ho robia spolu,
+     1. pilot na 20 otázkach z trainu (`pilot20.csv`) – pripravený, ale nakoniec sa nekonal; anotátori použili návod a ťahák `Anotacia_tahak.pdf`,
      2. nezávislá anotácia celého testu (`annotator_A.csv`, `annotator_B.csv`),
      3. `agreement.py` vypočíta Cohenovu kappu (pre `narocnost` aj váženú kvadratickú) a % zhody,
-     4. vyriešenie nezhôd v `disagreements.csv`,
+     4. vyriešenie nezhôd v `disagreements.csv` (návrhy LLM so zdôvodnením, skontrolované a schválené anotátormi; analýza v `reports/agreement_analysis.md`),
      5. `agreement.py --finalize` vytvorí `sk_nbs_test_final.jsonl` (bez `chybna` a `zastarana`) a
         `sk_nbs_test_final_fin_only.jsonl` (navyše bez `vseobecne_pravo`).
    - Výpočet kappy je overený voči scikit-learn na simulovaných dátach.
