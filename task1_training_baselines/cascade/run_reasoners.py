@@ -50,7 +50,7 @@ def parse_args():
     ap.add_argument("--engine", choices=["vllm", "hf", "mock"], default="vllm",
                     help="vllm (GPU), hf (transformers, also CPU) or mock (random outputs)")
     ap.add_argument("--model", default="Qwen/Qwen3-32B-AWQ")
-    ap.add_argument("--adapter", help="hf engine: LoRA adapter directory (e.g. the stage-1 adapter)")
+    ap.add_argument("--adapter", help="LoRA adapter directory (cascade/finetune.py, or the stage-1 adapter with --engine hf)")
     ap.add_argument("--dtype", default="auto", help="hf engine: float32 / bfloat16 / int8 (CPU, dynamic) / auto")
     ap.add_argument("--threads", type=int, help="hf engine: torch CPU threads")
     ap.add_argument("--max-model-len", type=int, default=12288)

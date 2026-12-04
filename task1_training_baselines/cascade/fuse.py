@@ -23,6 +23,10 @@ Strategies (one eval_<name>.json each, same format as evaluate_models.py -> comp
   oracle          correct if any reasoner's answer is correct (upper bound, not a real system)
 
 Ties are broken by the direct_perm probability; a reasoner without any valid vote is left out.
+
+<out-dir>/predictions.jsonl holds the final answer for EVERY question, also those without a gold answer
+(new questions): cascade when cot or pot outputs exist, otherwise direct_perm. For new questions give
+the tau chosen on dev gold with --tau.
 Cost = generated tokens per question (direct scoring generates none).
 """
 
@@ -181,14 +185,25 @@ def main():
     run_dir = Path(args.run_dir)
     out_dir = Path(args.out_dir) if args.out_dir else run_dir / "fused"
     out_dir.mkdir(parents=True, exist_ok=True)
-    rows, direct, cot, pot = load_run(run_dir, args.data)
-    rows = [r for r in rows if r["gold"]]
-    print(f"questions with gold: {len(rows)}  | cot: {len(cot)}  pot: {len(pot)}")
+    all_rows, direct, cot, pot = load_run(run_dir, args.data)
+    rows = [r for r in all_rows if r["gold"]]
+    print(f"questions: {len(all_rows)}, with gold: {len(rows)}  | cot: {len(cot)}  pot: {len(pot)}")
 
     tau, prior = select_tau(args.select_on, args.select_data) if args.select_on else (args.tau, None)
-    per_q = decide(rows, direct, cot, pot, prior)
-
     have = {n for n, d in (("cot", cot), ("pot", pot)) if d}
+
+    all_q = decide(all_rows, direct, cot, pot)
+    final = cascade(all_rows, all_q, tau) if have else {i: q["dec"]["direct_perm"] for i, q in all_q.items()}
+    with open(out_dir / "predictions.jsonl", "w", encoding="utf-8", newline="\n") as f:
+        for r in all_rows:
+            f.write(json.dumps({"id": r["id"], "language": r["language"], "answer": D.dc.LETTERS[final[r["id"]][0]],
+                                "confidence": round(all_q[r["id"]]["conf"], 4),
+                                "escalated": bool(have) and all_q[r["id"]]["conf"] < tau}, ensure_ascii=False) + "\n")
+    print(f"predictions ({'cascade, tau = ' + str(tau) if have else 'direct_perm'}): {out_dir / 'predictions.jsonl'}")
+    if not rows:
+        return
+
+    per_q = decide(rows, direct, cot, pot, prior)
     names = [n for n in next(iter(per_q.values()))["dec"]
              if NEEDS.get(n, set()) <= have and (have or n in ("direct", "direct_perm", "direct_perm_prior"))]
     strategies = {name: {r["id"]: per_q[r["id"]]["dec"][name] for r in rows} for name in names}

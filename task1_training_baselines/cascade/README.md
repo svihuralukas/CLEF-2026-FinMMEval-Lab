@@ -16,7 +16,7 @@ inak sa otázka eskaluje na ensemble = priemer rozdelení z `direct`, `cot` a pr
 ```mermaid
 flowchart TD
     Q["otázka + možnosti A–J<br/>(EN / ZH / AR / HI)"] --> P["cyklické posuny možností<br/>(n posunov pre n možností)"]
-    P --> D["direct: skóre písmen pre každý posun<br/>Qwen3-32B, bez generovania"]
+    P --> D["direct: skóre písmen pre každý posun<br/>Qwen3-32B + LoRA (finetune.py), bez generovania"]
     D --> DP["direct_perm: priemer cez posuny<br/>→ rozdelenie bez preferencie písmen"]
     DP --> G{"max p ≥ τ ?"}
     G -- áno --> A1["odpoveď z direct_perm"]
@@ -77,6 +77,28 @@ Výstupy, ktoré obsahujú gold odpovede (`eval_*.json`), patria pod `gold/` (gi
 | `run_reasoners.py` | beh reasonerov, výstup `<out>/<reasoner>.jsonl`, pokračuje po prerušení |
 | `fuse.py` | všetky stratégie a ablácie offline, `eval_<stratégia>.json` pre `compare_runs.py`, krivka τ |
 | `analyze.py` | analýza chýb `direct` vs `direct_perm`: skreslenie pozície, kalibrácia (ECE), presnosť podľa skupín |
+| `finetune.py` | QLoRA fine-tuning stupňa `direct` (oficiálny train + slovenský train), posun možností proti preferencii písmen |
+
+## Fine-tuning a finálny model
+
+`finetune.py` doladí Qwen3-32B (4-bit QLoRA) na presne tom prompte, ktorý `direct` ohodnocuje, s odpoveďou
+jedným písmenom. Možnosti každého príkladu sa náhodne cyklicky posunú, takže správne písmená sú v tréningu
+rovnomerné – adaptér sa tak nemôže naučiť preferenciu písmen a prípadný zisk po debiasingu znamená
+znalosti, nie posun písmen (v etape 1 sa ukázalo, že LoRA na 3B sa naučila hlavne iné preferencie písmen).
+Klasifikačné zdroje (`is_classification`) sa vynechávajú, nie sú to skúškové otázky.
+
+Adaptér sa použije len v `direct` (`run_reasoners.py --adapter ... --reasoners direct`, vLLM AWQ model + LoRA);
+`cot` a `pot` bežia na pôvodnom modeli. Finálny systém = doladený `direct` + `cot` + `pot` + kaskáda s τ
+z dev gold. Na nových otázkach (bez gold) zapíše `fuse.py` odpovede do `fused/predictions.jsonl`
+(notebook, sekcia 12).
+
+```bash
+python cascade/finetune.py --train artifacts/cleaned/public_task1_train_clean.jsonl \
+    --train ../slovak_dataset/data/sk_nbs_train.jsonl --output-dir ft/qwen3_32b       # --dry-run: len príklady
+python cascade/run_reasoners.py --data dev_gold --adapter ft/qwen3_32b/final_adapter --reasoners direct \
+    --out-dir results/cascade_ft/dev_gold                         # cot.jsonl a pot.jsonl skopírovať z pôvodného behu
+python cascade/fuse.py --run-dir results/cascade_ft/dev_gold --data dev_gold --select-on results/cascade_ft/test
+```
 
 ## Stratégie vo `fuse.py`
 

@@ -17,13 +17,21 @@ import re
 
 class VLLMEngine:
     def __init__(self, model: str, max_model_len: int = 12288, gpu_memory_utilization: float = 0.90,
-                 seed: int = 2026, **llm_kwargs):
+                 seed: int = 2026, adapter: str | None = None, **llm_kwargs):
         from vllm import LLM  # imported here: vLLM is only needed on the GPU machine
+        self.lora = None
+        if adapter:  # LoRA adapter (cascade/finetune.py) applied to every request of this engine
+            import json
+            from pathlib import Path
+            from vllm.lora.request import LoRARequest
+            rank = json.loads((Path(adapter) / "adapter_config.json").read_text())["r"]
+            llm_kwargs.update(enable_lora=True, max_lora_rank=rank)
+            self.lora = LoRARequest("finetuned", 1, adapter)
         self.llm = LLM(model=model, max_model_len=max_model_len, gpu_memory_utilization=gpu_memory_utilization,
                        seed=seed, **llm_kwargs)
         self.tok = self.llm.get_tokenizer()
         self.seed = seed
-        self.name = model
+        self.name = model + (f" + {adapter}" if adapter else "")
 
     def chat(self, user_text: str, thinking: bool) -> str:
         # Qwen3 chat template: enable_thinking switches the <think> block on or off
@@ -43,7 +51,7 @@ class VLLMEngine:
             requests.append({"prompt_token_ids": full})
             spans.append((max(k, 1), full))
         params = SamplingParams(max_tokens=1, temperature=0.0, prompt_logprobs=0)
-        outs = self.llm.generate(requests, params, use_tqdm=True)
+        outs = self.llm.generate(requests, params, use_tqdm=True, lora_request=self.lora)
         scores = []
         for out, (start, full) in zip(outs, spans):
             plp = out.prompt_logprobs
@@ -55,7 +63,7 @@ class VLLMEngine:
         from vllm import SamplingParams
         params = SamplingParams(n=n, temperature=temperature, top_p=top_p, top_k=top_k, max_tokens=max_tokens,
                                 seed=self.seed)
-        outs = self.llm.generate(prompts, params, use_tqdm=True)
+        outs = self.llm.generate(prompts, params, use_tqdm=True, lora_request=self.lora)
         return [[{"text": o.text, "tokens": len(o.token_ids), "finished": o.finish_reason == "stop"}
                  for o in out.outputs] for out in outs]
 
@@ -203,5 +211,5 @@ def make_engine(kind: str, model: str, **kwargs):
         return MockEngine(**kwargs)
     if kind == "hf":
         return HFEngine(model, **kwargs)
-    kwargs.pop("adapter", None), kwargs.pop("dtype", None), kwargs.pop("threads", None)
+    kwargs.pop("dtype", None), kwargs.pop("threads", None)
     return VLLMEngine(model, **kwargs)

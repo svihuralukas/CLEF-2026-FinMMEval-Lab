@@ -149,6 +149,8 @@ metódy, len vysvetlenie, prečo sú výsledky po jazykoch také rozdielne. Pri 
 | základný Qwen2.5-3B (bez LoRA) ± debiasing, dev gold | lokálne CPU | hotové (oddiel 3) |
 | Qwen2.5-3B + LoRA ± debiasing, silver test (799) | lokálne CPU | hotové (oddiel 4) |
 | Qwen3-32B-AWQ: `direct`, `cot` (k=5), `pot` (k=5), kaskáda, ablácie | Colab A100 (`notebooks/cascade_qwen3_colab.ipynb`) | pripravené |
+| QLoRA fine-tuning Qwen3-32B (oficiálny train + slovenský train), kaskáda s doladeným `direct` | Colab A100 (sekcie 10–11) | pripravené |
+| Qwen3-32B kaskáda na slovenskom teste (pôvodná aj doladená) | Colab A100 (sekcie 9, 11) | pripravené |
 | slovenský dataset (PR #9) | – | čaká na review |
 
 ## 6. Reprodukovanie
