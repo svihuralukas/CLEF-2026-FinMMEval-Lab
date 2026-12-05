@@ -34,14 +34,23 @@ def teacher_prompt(prompt, hint_letter=None):
     return text + "\n" + HINT.format(letter=hint_letter) if hint_letter else text
 
 
+def strip_think(text):
+    """The reply after a <think> block (Qwen3.x may open one even with thinking off); None if it was cut off."""
+    if "<think>" in text and "</think>" not in text:
+        return None
+    return text.split("</think>")[-1].strip()
+
+
 def parse_answer(text, n):
     """Letter of the last 'Answer: X' with X among the first n letters, or None."""
+    text = strip_think(text) or ""
     hits = [m.group(1) for m in _ANSWER.finditer(text) if m.group(1) in LETTERS[:n]]
     return hits[-1] if hits else None
 
 
 def clean_rationale(text, letter):
     """Training target: the solution up to its last 'Answer:' line, which is rewritten as 'Answer: X'."""
+    text = strip_think(text)
     cut = list(_ANSWER.finditer(text))[-1].start()
     return text[:cut].rstrip() + f"\n\nAnswer: {letter}"
 
@@ -75,8 +84,15 @@ class VLLMEngine:
             rank = json.loads((Path(adapter) / "adapter_config.json").read_text())["r"]
             kw.update(enable_lora=True, max_lora_rank=rank)
             self.lora = LoRARequest("adapter", 1, str(adapter))
-        self.llm = LLM(model=model, gpu_memory_utilization=gpu_memory_utilization, max_model_len=max_model_len,
-                       seed=seed, **kw)
+        args = dict(model=model, gpu_memory_utilization=gpu_memory_utilization, max_model_len=max_model_len,
+                    seed=seed, **kw)
+        if any(v in model for v in ("Qwen3.5", "Qwen3.6")):   # vision encoder not needed: language model only
+            try:
+                self.llm = LLM(language_model_only=True, **args)
+            except TypeError:                                  # older vLLM without the option
+                self.llm = LLM(limit_mm_per_prompt={"image": 0, "video": 0}, **args)
+        else:
+            self.llm = LLM(**args)
         self.tok = self.llm.get_tokenizer()
         self.seed = seed
 

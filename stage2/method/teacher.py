@@ -30,7 +30,7 @@ def main():
     ap.add_argument("--data", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--stats-out", required=True)
-    ap.add_argument("--model", default="Qwen/Qwen3-32B-AWQ")
+    ap.add_argument("--model", default="Qwen/Qwen3.6-27B-FP8")
     ap.add_argument("--samples", type=int, default=2)
     ap.add_argument("--temperature", type=float, default=0.7)
     ap.add_argument("--max-tokens", type=int, default=1024)
