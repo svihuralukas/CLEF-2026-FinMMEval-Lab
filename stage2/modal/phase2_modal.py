@@ -32,6 +32,7 @@ pytz==2025.2 tzdata==2026.6 six==1.17.0 pydantic==2.14.4 pydantic_core==2.50.5 p
 annotated-types==0.8.0 typing-inspection==0.4.5 pycountry==26.2.16 jsonschema==4.26.0
 jsonschema-specifications==2025.9.1 referencing==0.37.0 rpds-py==2026.9.1 pillow==13.0.0 sentencepiece==0.2.3
 tiktoken==0.14.0 Jinja2==3.1.6 MarkupSafe==3.0.4 protobuf==6.33.6
+scipy==1.16.3 pdfplumber==0.11.11 pdfminer.six==20260107 pypdfium2==5.15.2 cryptography==50.0.2 cffi==2.1.1 pycparser==3.12
 """.split()
 image = (modal.Image.debian_slim(python_version="3.13")
          .apt_install("git")
