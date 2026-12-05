@@ -107,7 +107,7 @@ class VLLMEngine:
         from vllm import SamplingParams
         params = SamplingParams(n=n, temperature=temperature, top_p=top_p, top_k=top_k, max_tokens=max_tokens,
                                 seed=self.seed)
-        outs = self.llm.generate(prompts, params, lora_request=self.lora)
+        outs = self.llm.generate(prompts, params, lora_request=self.lora, use_tqdm=False)
         return [[{"text": o.text, "tokens": len(o.token_ids), "finished": o.finish_reason == "stop"}
                  for o in out.outputs] for out in outs]
 
@@ -116,7 +116,7 @@ class VLLMEngine:
         from vllm import SamplingParams
         ids = [self.tok.encode(l, add_special_tokens=False)[0] for l in LETTERS]
         params = SamplingParams(max_tokens=1, temperature=0.0, logprobs=20)
-        outs = self.llm.generate(prompts, params, lora_request=self.lora)
+        outs = self.llm.generate(prompts, params, lora_request=self.lora, use_tqdm=False)
         res = []
         for out, n in zip(outs, n_choices):
             top = out.outputs[0].logprobs[0]
