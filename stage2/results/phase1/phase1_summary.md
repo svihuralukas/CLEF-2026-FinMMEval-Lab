@@ -1,5 +1,7 @@
 # Etapa 2, fáza 1 – výsledky (verzia 2)
 
+> Názvy v texte správy (`stage2/README.md`): **E0** = pôvodný-etapa1 (adaptéry z etapy 1), **E0'** = pôvodný-znova (pôvodný train, 2. beh fázy 1), **E1** = čistý-2 (vyčistený train, 2. beh fázy 1), **E1 v1** = čistý-1 (vyčistený train, 1. beh fázy 1). Tabuľky nižšie vygeneroval notebook a používajú interné názvy.
+
 Dátum 2026-12-04, GPU NVIDIA A100-SXM4-80GB, repo `77636c4`, pevné verzie knižníc (`env/inputs.json`).
 
 E0 = adaptéry z etapy 1, E0' = tréning na pôvodnom traine v tomto prostredí, E1 = tréning na vyčistenom traine (PR #7) v tom istom prostredí. Presnosť v %, v zátvorke 95 % Wilsonov interval. Δ v percentuálnych bodoch, v hranatých zátvorkách párový bootstrap 95 % interval, p = presný McNemarov test.
