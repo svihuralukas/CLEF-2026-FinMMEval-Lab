@@ -1,0 +1,122 @@
+{
+  "rows": 10701,
+  "train_rows": 10226,
+  "validation_rows": 475,
+  "train_rows_by_language": {
+    "arabic": 489,
+    "chinese": 270,
+    "english": 4190,
+    "greek": 238,
+    "hindi": 3769,
+    "slovak": 1060,
+    "spanish": 210
+  },
+  "order_kept_cross_reference_or_unparsed": {
+    "arabic": 31,
+    "english": 61,
+    "hindi": 36,
+    "slovak": 3
+  },
+  "answer_letters_before": {
+    "arabic": {
+      "A": 183,
+      "B": 132,
+      "C": 90,
+      "D": 50,
+      "E": 34
+    },
+    "chinese": {
+      "A": 46,
+      "B": 48,
+      "C": 35,
+      "D": 6
+    },
+    "english": {
+      "A": 1048,
+      "B": 1124,
+      "C": 1099,
+      "D": 919
+    },
+    "greek": {
+      "A": 94,
+      "B": 101,
+      "C": 23,
+      "D": 10,
+      "E": 2,
+      "F": 8
+    },
+    "hindi": {
+      "A": 915,
+      "B": 1003,
+      "C": 942,
+      "D": 909
+    },
+    "slovak": {
+      "A": 212,
+      "B": 192,
+      "C": 238,
+      "D": 199,
+      "E": 219
+    },
+    "spanish": {
+      "A": 49,
+      "B": 30,
+      "C": 30,
+      "D": 51,
+      "E": 26,
+      "F": 24
+    }
+  },
+  "answer_letters_after": {
+    "arabic": {
+      "A": 152,
+      "B": 141,
+      "C": 100,
+      "D": 53,
+      "E": 43
+    },
+    "chinese": {
+      "A": 73,
+      "B": 103,
+      "C": 64,
+      "D": 30
+    },
+    "english": {
+      "A": 1078,
+      "B": 1058,
+      "C": 1085,
+      "D": 969
+    },
+    "greek": {
+      "A": 41,
+      "B": 32,
+      "C": 45,
+      "D": 43,
+      "E": 44,
+      "F": 33
+    },
+    "hindi": {
+      "A": 896,
+      "B": 963,
+      "C": 971,
+      "D": 939
+    },
+    "slovak": {
+      "A": 202,
+      "B": 192,
+      "C": 215,
+      "D": 207,
+      "E": 244
+    },
+    "spanish": {
+      "A": 31,
+      "B": 38,
+      "C": 24,
+      "D": 31,
+      "E": 40,
+      "F": 46
+    }
+  },
+  "zh_copies": 2,
+  "seed": 2026
+}

@@ -1,0 +1,67 @@
+{
+  "dev_gold/B1": {
+    "model": "Qwen/Qwen3-4B-Instruct-2507",
+    "adapter": "/content/drive/MyDrive/CLEF_2026_stage2/phase2/adapters/B1/final_adapter",
+    "mode": "letters",
+    "data": "/content/drive/MyDrive/CLEF_2026_stage2/inputs/dev_gold.jsonl",
+    "prompts": 1320,
+    "letter_fallback": 0,
+    "seconds": 7
+  },
+  "dev_gold/M": {
+    "model": "Qwen/Qwen3-4B-Instruct-2507",
+    "adapter": "/content/drive/MyDrive/CLEF_2026_stage2/phase2/adapters/M/final_adapter",
+    "mode": "cot",
+    "data": "/content/drive/MyDrive/CLEF_2026_stage2/inputs/dev_gold.jsonl",
+    "prompts": 1320,
+    "letter_fallback": 88,
+    "seconds": 130
+  },
+  "dev_gold/T": {
+    "model": "QuantTrio/Qwen3.6-27B-AWQ",
+    "adapter": null,
+    "mode": "cot",
+    "data": "/content/drive/MyDrive/CLEF_2026_stage2/inputs/dev_gold.jsonl",
+    "prompts": 1320,
+    "letter_fallback": 319,
+    "seconds": 1063
+  },
+  "silver_test/B1": {
+    "model": "Qwen/Qwen3-4B-Instruct-2507",
+    "adapter": "/content/drive/MyDrive/CLEF_2026_stage2/phase2/adapters/B1/final_adapter",
+    "mode": "letters",
+    "data": "/content/repo/task1_training_baselines/test_data_public/task1_final_test_public_data_label_by_LLMs.jsonl",
+    "prompts": 3111,
+    "letter_fallback": 0,
+    "seconds": 16
+  },
+  "silver_test/M": {
+    "model": "Qwen/Qwen3-4B-Instruct-2507",
+    "adapter": "/content/drive/MyDrive/CLEF_2026_stage2/phase2/adapters/M/final_adapter",
+    "mode": "cot",
+    "data": "/content/repo/task1_training_baselines/test_data_public/task1_final_test_public_data_label_by_LLMs.jsonl",
+    "prompts": 3111,
+    "letter_fallback": 294,
+    "seconds": 320
+  },
+  "sk_fin_only/B1": null,
+  "sk_fin_only/M": null,
+  "sk_test/B1": {
+    "model": "Qwen/Qwen3-4B-Instruct-2507",
+    "adapter": "/content/drive/MyDrive/CLEF_2026_stage2/phase2/adapters/B1/final_adapter",
+    "mode": "letters",
+    "data": "/content/data/sk_test.jsonl",
+    "prompts": 1321,
+    "letter_fallback": 0,
+    "seconds": 11
+  },
+  "sk_test/M": {
+    "model": "Qwen/Qwen3-4B-Instruct-2507",
+    "adapter": "/content/drive/MyDrive/CLEF_2026_stage2/phase2/adapters/M/final_adapter",
+    "mode": "cot",
+    "data": "/content/data/sk_test.jsonl",
+    "prompts": 1321,
+    "letter_fallback": 20,
+    "seconds": 129
+  }
+}

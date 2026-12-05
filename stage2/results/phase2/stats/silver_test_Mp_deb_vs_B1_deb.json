@@ -1,0 +1,157 @@
+{
+  "n_questions": 800,
+  "reference": "B1_deb/qwen_lora",
+  "group_by": "language",
+  "runs": {
+    "B1_deb/qwen_lora": {
+      "ALL": {
+        "correct": 537,
+        "n": 800,
+        "acc": 0.67125,
+        "ci95": [
+          0.6379465230945639,
+          0.7029166519389253
+        ]
+      },
+      "arabic": {
+        "correct": 138,
+        "n": 200,
+        "acc": 0.69,
+        "ci95": [
+          0.622826945087378,
+          0.75001157266366
+        ]
+      },
+      "chinese": {
+        "correct": 119,
+        "n": 200,
+        "acc": 0.595,
+        "ci95": [
+          0.5257958199999483,
+          0.6606234388755706
+        ]
+      },
+      "english": {
+        "correct": 133,
+        "n": 200,
+        "acc": 0.665,
+        "ci95": [
+          0.5970206277343806,
+          0.7267601903125736
+        ]
+      },
+      "hindi": {
+        "correct": 147,
+        "n": 200,
+        "acc": 0.735,
+        "ci95": [
+          0.6698229773344888,
+          0.7913193998839003
+        ]
+      },
+      "macro_avg": 0.67125
+    },
+    "Mp_deb/qwen_lora": {
+      "ALL": {
+        "correct": 543,
+        "n": 800,
+        "acc": 0.67875,
+        "ci95": [
+          0.6456034180707784,
+          0.7101880711977542
+        ]
+      },
+      "arabic": {
+        "correct": 143,
+        "n": 200,
+        "acc": 0.715,
+        "ci95": [
+          0.648845269187895,
+          0.773050948267227
+        ]
+      },
+      "chinese": {
+        "correct": 118,
+        "n": 200,
+        "acc": 0.59,
+        "ci95": [
+          0.5207633107255152,
+          0.655844408209187
+        ]
+      },
+      "english": {
+        "correct": 135,
+        "n": 200,
+        "acc": 0.675,
+        "ci95": [
+          0.6073185684304498,
+          0.736085329498138
+        ]
+      },
+      "hindi": {
+        "correct": 147,
+        "n": 200,
+        "acc": 0.735,
+        "ci95": [
+          0.6698229773344888,
+          0.7913193998839003
+        ]
+      },
+      "macro_avg": 0.67875
+    }
+  },
+  "vs_reference": {
+    "Mp_deb/qwen_lora": {
+      "ALL": {
+        "diff": 0.0075,
+        "bootstrap_ci95": [
+          -0.0175,
+          0.0325
+        ],
+        "only_ref_correct": 50,
+        "only_run_correct": 56,
+        "mcnemar_p": 0.6274309770786334
+      },
+      "arabic": {
+        "diff": 0.025,
+        "bootstrap_ci95": [
+          -0.025,
+          0.08
+        ],
+        "only_ref_correct": 12,
+        "only_run_correct": 17,
+        "mcnemar_p": 0.45825831964612007
+      },
+      "chinese": {
+        "diff": -0.005,
+        "bootstrap_ci95": [
+          -0.05,
+          0.04
+        ],
+        "only_ref_correct": 11,
+        "only_run_correct": 10,
+        "mcnemar_p": 1.0
+      },
+      "english": {
+        "diff": 0.01,
+        "bootstrap_ci95": [
+          -0.04,
+          0.06
+        ],
+        "only_ref_correct": 13,
+        "only_run_correct": 15,
+        "mcnemar_p": 0.8505540192127228
+      },
+      "hindi": {
+        "diff": 0.0,
+        "bootstrap_ci95": [
+          -0.05,
+          0.05
+        ],
+        "only_ref_correct": 14,
+        "only_run_correct": 14,
+        "mcnemar_p": 1.0
+      }
+    }
+  }
+}

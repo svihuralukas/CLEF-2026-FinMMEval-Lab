@@ -1,0 +1,102 @@
+{
+  "model": "QuantTrio/Qwen3.6-27B-AWQ",
+  "samples": 2,
+  "temperature": 0.7,
+  "max_tokens": 1024,
+  "seed": 2026,
+  "rows": 10701,
+  "kept_sample": 7140,
+  "kept_star": 1429,
+  "dropped": 2132,
+  "pass_samples": {
+    "generated": 21402,
+    "tokens": 12654611,
+    "cut_by_max_tokens": 4377,
+    "wrong": 3758,
+    "no_answer": 14
+  },
+  "pass_star": {
+    "generated": 3561,
+    "tokens": 2917623,
+    "cut_by_max_tokens": 2092,
+    "wrong": 40
+  },
+  "by_language_split": {
+    "arabic/train": {
+      "rows": 489,
+      "dropped": 22,
+      "sample": 378,
+      "star": 89
+    },
+    "arabic/validation": {
+      "rows": 21,
+      "dropped": 1,
+      "sample": 17,
+      "star": 3
+    },
+    "chinese/train": {
+      "rows": 270,
+      "sample": 216,
+      "star": 34,
+      "dropped": 20
+    },
+    "chinese/validation": {
+      "rows": 5,
+      "sample": 4,
+      "star": 1
+    },
+    "english/train": {
+      "rows": 4190,
+      "dropped": 1064,
+      "sample": 2783,
+      "star": 343
+    },
+    "english/validation": {
+      "rows": 230,
+      "sample": 157,
+      "star": 19,
+      "dropped": 54
+    },
+    "greek/train": {
+      "rows": 238,
+      "sample": 168,
+      "star": 70
+    },
+    "greek/validation": {
+      "rows": 5,
+      "sample": 4,
+      "star": 1
+    },
+    "hindi/train": {
+      "rows": 3769,
+      "star": 630,
+      "sample": 2227,
+      "dropped": 912
+    },
+    "hindi/validation": {
+      "rows": 204,
+      "star": 33,
+      "dropped": 51,
+      "sample": 120
+    },
+    "slovak/train": {
+      "rows": 1060,
+      "sample": 924,
+      "star": 129,
+      "dropped": 7
+    },
+    "spanish/train": {
+      "rows": 210,
+      "sample": 135,
+      "star": 74,
+      "dropped": 1
+    },
+    "spanish/validation": {
+      "rows": 10,
+      "sample": 7,
+      "star": 3
+    }
+  },
+  "minutes_this_run": 20.1,
+  "rows_this_run": 1060
+}
