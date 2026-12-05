@@ -93,7 +93,7 @@ def main():
                 missing.append(k)
         if missing:                  # fallback: read the letter after an appended "Answer:"
             lp = engine.letter_logprobs([items[k][2] + texts[k].rstrip() + "\n\nAnswer:" for k in missing],
-                                        [n_of[k] for k in missing])
+                                        [n_of[k] for k in missing], with_space=True)   # after "Answer:" comes " X"
             for k, s in zip(missing, lp):
                 answer[k] = LETTERS[max(range(len(s)), key=s.__getitem__)]
             forced = len(missing)

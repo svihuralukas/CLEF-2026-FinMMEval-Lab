@@ -111,16 +111,21 @@ class VLLMEngine:
         return [[{"text": o.text, "tokens": len(o.token_ids), "finished": o.finish_reason == "stop"}
                  for o in out.outputs] for out in outs]
 
-    def letter_logprobs(self, prompts, n_choices):
-        """Log-probabilities of the option letters as the next token (top 20; a letter outside them gets -50)."""
+    def letter_logprobs(self, prompts, n_choices, with_space=False):
+        """Log-probabilities of the option letters as the next token (top 20; a letter outside them gets -50).
+
+        with_space: the letter may also come as a token with a leading space (" A", as after "Answer:");
+        each letter then gets the larger of the two log-probabilities.
+        """
         from vllm import SamplingParams
-        ids = [self.tok.encode(l, add_special_tokens=False)[0] for l in LETTERS]
+        forms = [[l, " " + l] if with_space else [l] for l in LETTERS]
+        ids = [[self.tok.encode(f, add_special_tokens=False)[0] for f in fs] for fs in forms]
         params = SamplingParams(max_tokens=1, temperature=0.0, logprobs=20)
         outs = self.llm.generate(prompts, params, lora_request=self.lora, use_tqdm=False)
         res = []
         for out, n in zip(outs, n_choices):
             top = out.outputs[0].logprobs[0]
-            res.append([top[i].logprob if i in top else -50.0 for i in ids[:n]])
+            res.append([max([top[i].logprob for i in ii if i in top], default=-50.0) for ii in ids[:n]])
         return res
 
 
@@ -147,5 +152,5 @@ class MockEngine:
             res.append(outs)
         return res
 
-    def letter_logprobs(self, prompts, n_choices):
+    def letter_logprobs(self, prompts, n_choices, with_space=False):
         return [[self.rng.uniform(-5, 0) for _ in range(n)] for n in n_choices]
