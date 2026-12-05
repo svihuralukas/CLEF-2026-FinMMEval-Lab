@@ -1,8 +1,104 @@
 {
   "n_questions": 800,
-  "reference": "E0/ministral_lora",
+  "reference": "E0p/ministral_lora",
   "group_by": "language",
   "runs": {
+    "E0p/ministral_lora": {
+      "ALL": {
+        "correct": 478,
+        "n": 800,
+        "acc": 0.5975,
+        "ci95": [
+          0.5631290427179808,
+          0.6309390423375824
+        ]
+      },
+      "arabic": {
+        "correct": 146,
+        "n": 200,
+        "acc": 0.73,
+        "ci95": [
+          0.664564384587978,
+          0.7867664526895944
+        ]
+      },
+      "chinese": {
+        "correct": 86,
+        "n": 200,
+        "acc": 0.43,
+        "ci95": [
+          0.36334204488394795,
+          0.49929639594461706
+        ]
+      },
+      "english": {
+        "correct": 114,
+        "n": 200,
+        "acc": 0.57,
+        "ci95": [
+          0.500703604055383,
+          0.636657955116052
+        ]
+      },
+      "hindi": {
+        "correct": 132,
+        "n": 200,
+        "acc": 0.66,
+        "ci95": [
+          0.5918836703220929,
+          0.7220856077840445
+        ]
+      },
+      "macro_avg": 0.5975
+    },
+    "E1/ministral_lora": {
+      "ALL": {
+        "correct": 487,
+        "n": 800,
+        "acc": 0.60875,
+        "ci95": [
+          0.574488418226951,
+          0.6419721381811772
+        ]
+      },
+      "arabic": {
+        "correct": 139,
+        "n": 200,
+        "acc": 0.695,
+        "ci95": [
+          0.6280132012185453,
+          0.7546368564733095
+        ]
+      },
+      "chinese": {
+        "correct": 97,
+        "n": 200,
+        "acc": 0.485,
+        "ci95": [
+          0.4166726249238525,
+          0.5538927552536972
+        ]
+      },
+      "english": {
+        "correct": 128,
+        "n": 200,
+        "acc": 0.64,
+        "ci95": [
+          0.5714139956562682,
+          0.7033091226866021
+        ]
+      },
+      "hindi": {
+        "correct": 123,
+        "n": 200,
+        "acc": 0.615,
+        "ci95": [
+          0.5459973878179245,
+          0.6796680308208618
+        ]
+      },
+      "macro_avg": 0.60875
+    },
     "E0/ministral_lora": {
       "ALL": {
         "correct": 497,
@@ -50,107 +146,111 @@
         ]
       },
       "macro_avg": 0.62125
-    },
-    "E1/ministral_lora": {
-      "ALL": {
-        "correct": 460,
-        "n": 800,
-        "acc": 0.575,
-        "ci95": [
-          0.5404654236649771,
-          0.608817718685456
-        ]
-      },
-      "arabic": {
-        "correct": 132,
-        "n": 200,
-        "acc": 0.66,
-        "ci95": [
-          0.5918836703220929,
-          0.7220856077840445
-        ]
-      },
-      "chinese": {
-        "correct": 85,
-        "n": 200,
-        "acc": 0.425,
-        "ci95": [
-          0.35853495209243025,
-          0.4942919487953179
-        ]
-      },
-      "english": {
-        "correct": 114,
-        "n": 200,
-        "acc": 0.57,
-        "ci95": [
-          0.500703604055383,
-          0.636657955116052
-        ]
-      },
-      "hindi": {
-        "correct": 129,
-        "n": 200,
-        "acc": 0.645,
-        "ci95": [
-          0.5765198448160798,
-          0.7080148134676072
-        ]
-      },
-      "macro_avg": 0.575
     }
   },
   "vs_reference": {
     "E1/ministral_lora": {
       "ALL": {
-        "diff": -0.04625,
+        "diff": 0.01125,
         "bootstrap_ci95": [
-          -0.08125,
-          -0.0125
+          -0.02,
+          0.0425
         ],
-        "only_ref_correct": 118,
-        "only_run_correct": 81,
-        "mcnemar_p": 0.010529721671611763
+        "only_ref_correct": 78,
+        "only_run_correct": 87,
+        "mcnemar_p": 0.5335448936308476
       },
       "arabic": {
-        "diff": -0.055,
+        "diff": -0.035,
         "bootstrap_ci95": [
-          -0.12,
-          0.01
-        ],
-        "only_ref_correct": 28,
-        "only_run_correct": 17,
-        "mcnemar_p": 0.1351564508456704
-      },
-      "chinese": {
-        "diff": -0.03,
-        "bootstrap_ci95": [
-          -0.105,
-          0.045
-        ],
-        "only_ref_correct": 33,
-        "only_run_correct": 27,
-        "mcnemar_p": 0.5189580031896518
-      },
-      "english": {
-        "diff": -0.04,
-        "bootstrap_ci95": [
-          -0.105,
+          -0.095,
           0.025
         ],
-        "only_ref_correct": 26,
-        "only_run_correct": 18,
-        "mcnemar_p": 0.2912152365458951
+        "only_ref_correct": 22,
+        "only_run_correct": 15,
+        "mcnemar_p": 0.3240086000878364
+      },
+      "chinese": {
+        "diff": 0.055,
+        "bootstrap_ci95": [
+          -0.01,
+          0.12
+        ],
+        "only_ref_correct": 17,
+        "only_run_correct": 28,
+        "mcnemar_p": 0.1351564508456704
+      },
+      "english": {
+        "diff": 0.07,
+        "bootstrap_ci95": [
+          0.01,
+          0.13
+        ],
+        "only_ref_correct": 13,
+        "only_run_correct": 27,
+        "mcnemar_p": 0.03847730828420026
       },
       "hindi": {
-        "diff": -0.06,
+        "diff": -0.045,
         "bootstrap_ci95": [
-          -0.13,
-          0.01
+          -0.11,
+          0.02
         ],
-        "only_ref_correct": 31,
-        "only_run_correct": 19,
-        "mcnemar_p": 0.11892045255943628
+        "only_ref_correct": 26,
+        "only_run_correct": 17,
+        "mcnemar_p": 0.2220528201560228
+      }
+    },
+    "E0/ministral_lora": {
+      "ALL": {
+        "diff": 0.02375,
+        "bootstrap_ci95": [
+          -0.00625,
+          0.05375
+        ],
+        "only_ref_correct": 68,
+        "only_run_correct": 87,
+        "mcnemar_p": 0.14799763102341487
+      },
+      "arabic": {
+        "diff": -0.015,
+        "bootstrap_ci95": [
+          -0.065,
+          0.035
+        ],
+        "only_ref_correct": 16,
+        "only_run_correct": 13,
+        "mcnemar_p": 0.711071103811264
+      },
+      "chinese": {
+        "diff": 0.025,
+        "bootstrap_ci95": [
+          -0.045,
+          0.095
+        ],
+        "only_ref_correct": 22,
+        "only_run_correct": 27,
+        "mcnemar_p": 0.5681724128491652
+      },
+      "english": {
+        "diff": 0.04,
+        "bootstrap_ci95": [
+          -0.015,
+          0.095
+        ],
+        "only_ref_correct": 13,
+        "only_run_correct": 21,
+        "mcnemar_p": 0.22948101302608848
+      },
+      "hindi": {
+        "diff": 0.045,
+        "bootstrap_ci95": [
+          -0.015,
+          0.11
+        ],
+        "only_ref_correct": 17,
+        "only_run_correct": 26,
+        "mcnemar_p": 0.2220528201560228
       }
     }
   }

@@ -1,11 +1,32 @@
 {
   "repo_branch": "main",
   "repo_commit": "77636c4",
-  "gpu": "NVIDIA A100-SXM4-40GB",
+  "gpu": "NVIDIA A100-SXM4-80GB",
   "date": "2026-12-04",
+  "pinned_versions": {
+    "torch": "2.14.1+cu130",
+    "torchvision": "0.29.1+cu130",
+    "torchaudio": "2.11.0+cu130",
+    "transformers": "5.24.0",
+    "peft": "0.22.0",
+    "accelerate": "1.16.0",
+    "datasets": "4.8.5",
+    "bitsandbytes": "0.50.2",
+    "mistral_common": "1.13.1",
+    "tokenizers": "0.23.3",
+    "safetensors": "0.8.0",
+    "huggingface_hub": "1.33.0",
+    "pandas": "2.2.3",
+    "numpy": "2.4.6"
+  },
   "compare_runs_sha256": "f8314b070d06679c36beb66b41195cf82117c1016b45b2ed688f224eaa8b010a",
   "files": {
-    "train_clean": {
+    "train_T0": {
+      "file": "public_task1_train.jsonl",
+      "sha256": "7e6d486a0a2df157833c6e5c90b19ed192c28cf64a3991eaa866a8e6fab1d684",
+      "rows": 9624
+    },
+    "train_T1": {
       "file": "public_task1_train_clean.jsonl",
       "sha256": "381730c685ca38964796ab68cff928823d6651474c36c9ee1da415201cb8aad1",
       "rows": 9506

@@ -1,0 +1,9 @@
+2026-12-04T23:29:46Z start E1_qwen
+2026-12-04T23:29:46Z start E0p_qwen
+2026-12-05T01:12:57Z end E1_qwen rc=0 min=103
+2026-12-05T01:12:57Z start E1_ministral
+2026-12-05T01:15:07Z end E0p_qwen rc=0 min=105
+2026-12-05T01:15:07Z start E0p_ministral
+2026-12-05T03:19:01Z end E1_ministral rc=0 min=126
+2026-12-05T03:22:19Z end E0p_ministral rc=0 min=127
+2026-12-05T03:22:19Z ALL_DONE
