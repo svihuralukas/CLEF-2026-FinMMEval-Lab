@@ -1,0 +1,12 @@
+{
+  "qwen": {
+    "stage1": 458,
+    "phase1_v1": 458,
+    "now": 458
+  },
+  "ministral": {
+    "stage1": 499,
+    "phase1_v1": 497,
+    "now": 497
+  }
+}

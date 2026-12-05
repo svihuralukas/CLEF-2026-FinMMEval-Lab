@@ -1,0 +1,26 @@
+{
+  "silver_test_qwen": {
+    "n": 800,
+    "same_prediction": 552,
+    "correct_v1": 476,
+    "correct_v2": 408
+  },
+  "silver_test_ministral": {
+    "n": 800,
+    "same_prediction": 552,
+    "correct_v1": 460,
+    "correct_v2": 487
+  },
+  "dev_gold_qwen": {
+    "n": 338,
+    "same_prediction": 233,
+    "correct_v1": 197,
+    "correct_v2": 167
+  },
+  "dev_gold_ministral": {
+    "n": 338,
+    "same_prediction": 234,
+    "correct_v1": 198,
+    "correct_v2": 194
+  }
+}
