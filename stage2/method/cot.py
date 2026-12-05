@@ -74,7 +74,8 @@ def rotations(prompt, n):
 class VLLMEngine:
     """vLLM model (optionally with one LoRA adapter applied to every request)."""
 
-    def __init__(self, model, adapter=None, gpu_memory_utilization=0.85, max_model_len=4096, seed=2026, **kw):
+    def __init__(self, model, adapter=None, gpu_memory_utilization=0.85, max_model_len=4096, seed=2026,
+                 max_num_seqs=128, **kw):
         from vllm import LLM
         self.lora = None
         if adapter:
@@ -85,7 +86,7 @@ class VLLMEngine:
             kw.update(enable_lora=True, max_lora_rank=rank)
             self.lora = LoRARequest("adapter", 1, str(adapter))
         args = dict(model=model, gpu_memory_utilization=gpu_memory_utilization, max_model_len=max_model_len,
-                    seed=seed, **kw)
+                    seed=seed, max_num_seqs=max_num_seqs, **kw)
         if any(v in model for v in ("Qwen3.5", "Qwen3.6")):   # vision encoder not needed: language model only
             try:
                 self.llm = LLM(language_model_only=True, **args)
