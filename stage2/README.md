@@ -189,7 +189,7 @@ Otázka fázy 2: pomôže menšiemu modelu, ak sa namiesto samotného písmena s
 
 1. **Tréningové dáta** (`method/build_train.py`): vyčistený train T1 + slovenský train (1 060). Poradie možností sa náhodne premieša (seed 2026; otázky, ktorých možnosti sa odvolávajú na iné možnosti, ostávajú), čínske otázky sú dvakrát, každá kópia s iným poradím. Spolu 10 701 riadkov (10 226 train, 475 validácia).
 2. **Učiteľ** Qwen3.6-27B (4-bitová AWQ verzia `QuantTrio/Qwen3.6-27B-AWQ`, vLLM) vyrieši každú otázku krok za krokom (`method/teacher.py`): 2 pokusy (teplota 0,7, max. 1 024 tokenov) a ponechá sa prvé riešenie so správnym písmenom. Ak ani jedno nie je správne, učiteľ dostane jeden pokus so správnou odpoveďou ako nápovedou (STaR). Inak sa otázka vynechá. Učiteľ vidí iba tréningové dáta.
-3. **Študent** Qwen3-4B-Instruct-2507 sa trénuje cez `train_qwen_lora.py` z etapy 1 (kód bez zmeny). Model **destil-riešenie** sa učí riešenie učiteľa zakončené „Answer: X“ a ku každému riešeniu aj „dvojičku“ s priamou odpoveďou (pôvodný prompt, odpoveď = písmeno), podľa tímu AI_TLfanclub (FinMMEval 2026, úloha 1).
+3. **Študent** Qwen3-4B-Instruct-2507 sa trénuje cez `train_qwen_lora.py` z etapy 1 (kód bez zmeny). Model **destil-riešenie** sa učí riešenie učiteľa zakončené „Answer: X“ a ku každému riešeniu aj „dvojičku“ s priamou odpoveďou (pôvodný prompt, odpoveď = písmeno).
 4. **Odpoveď:** pre každé cyklické otočenie poradia možností model napíše riešenie a výsledné písmeno sa vyberie hlasovaním (`method/vllm_eval.py`). Tým sa odstráni pozičné skreslenie (model uprednostňuje určité písmeno).
 
 ### Behy a ich názvy

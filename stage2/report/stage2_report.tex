@@ -258,8 +258,7 @@ the task use large proprietary models with chain-of-thought prompting, self-cons
 run. Rationale distillation transfers this ability to a small model: a large teacher writes solutions for the
 training questions and the small student is fine-tuned to produce them \cite{ho2023reasoning,hsieh2023distilling};
 this extends classic knowledge distillation \cite{hinton2015distilling} from output probabilities to written
-reasoning. A participating team (AI\_TLfanclub) used rationale distillation into a 4B model in this task
-\cite{xie2026task1}. Our method combines this with two ideas aimed at known weaknesses of the baseline:
+reasoning. Our method combines this with two ideas aimed at known weaknesses of the baseline:
 \begin{itemize}
   \item \textbf{Position bias.} Language models prefer certain option positions in multiple-choice questions
   \cite{zheng2024pride,pezeshkpour2024order}, and the training data are unevenly distributed (e.g.\ only 6 of
@@ -319,7 +318,7 @@ teacher only sees training questions; development and test sets are never shown 
 version of the 4B Qwen3 model. It shares the tokenizer with the teacher, fits LoRA training on one A100, and is
 close in size to the official 3B baselines. The training target is the teacher's solution ending with
 ``Answer: X''. Every solution is accompanied by a \emph{twin}: the original task prompt with the answer letter as
-the target, as in the AI\_TLfanclub system. The twins keep the ability to answer directly and let us evaluate the
+the target. The twins keep the ability to answer directly and let us evaluate the
 same adapter without solutions (run Mp below). The stage-1 training script is used unchanged; only its
 command-line arguments differ (Table~\ref{tab:hparams}).
 
