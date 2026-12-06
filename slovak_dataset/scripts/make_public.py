@@ -26,7 +26,7 @@ def main() -> None:
     B = {r["id"]: r for r in read_csv(ANNOT / "annotator_B.csv")}
     final = {r["id"]: r for r in read_jsonl(DATA / "sk_nbs_test_final.jsonl")}
     cols = ["id", "nbs_question_no", "sector", "level", "split"] + \
-        [f"{p}_{f}" for p in ("A", "B", "final") for f in FIELDS] + ["in_fin_only"]
+        [f"{p}_{f}" for p in ("A", "B", "final") for f in FIELDS] + ["in_fin_only", "annotation_note"]
     rows = []
     for r in train + test:
         row = {c: "" for c in cols}
@@ -36,6 +36,7 @@ def main() -> None:
             for f in FIELDS:
                 row[f"A_{f}"], row[f"B_{f}"] = A[r["id"]][f], B[r["id"]][f]
                 row[f"final_{f}"] = final[r["id"]][f] if r["id"] in final else ""
+            row["annotation_note"] = final[r["id"]].get("annotation_note", "") if r["id"] in final else ""
             row["in_fin_only"] = int(r["id"] in final and final[r["id"]]["typ_otazky"] != "vseobecne_pravo")
         rows.append(row)
     write_csv(PUB / "annotations.csv", rows, cols)

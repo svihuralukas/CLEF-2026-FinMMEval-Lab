@@ -137,9 +137,10 @@ Reprodukcia celého datasetu:
 pip install -r slovak_dataset/requirements.txt
 python slovak_dataset/scripts/download_source.py   # stiahne XML + PDF od NBS a overí SHA-256
 python slovak_dataset/scripts/run_all.py           # train / test
+python slovak_dataset/scripts/build_final_from_public.py   # test_final + fin_only z public/annotations.csv
 ```
 
-Finálne testové sady (`sk_nbs_test_final*.jsonl`) vzniknú spojením `data/sk_nbs_test.jsonl` s finálnymi
+Finálne testové sady (`sk_nbs_test_final*.jsonl`) vytvorí `build_final_from_public.py` spojením `data/sk_nbs_test.jsonl` s finálnymi
 anotáciami z `public/annotations.csv` podľa `id`. Ak NBS súbor verzie 2025-12-18 nahradí, `download_source.py`
 ohlási nezhodu kontrolného súčtu; pôvodnú verziu na overenie poskytne tím.
 `public/` sa generuje príkazom `python slovak_dataset/scripts/make_public.py`.
