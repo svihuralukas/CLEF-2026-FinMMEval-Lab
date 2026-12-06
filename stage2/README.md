@@ -226,7 +226,9 @@ Každý beh má aj variant **+otočenia** (interne `_deb` pri logitoch: priemer 
 2. **Modal, A100 40 GB** (`modal/phase2_modal.py`): ten istý notebook bunka po bunke, Modal volume namiesto Drive, Python 3.13 a rovnaké verzie knižníc ako Colab. Učiteľ načítal 9 641 riešení T1 z cache a znova vyriešil iba slovenské otázky (20 min, slovenské texty sa neukladajú mimo VM). Potom destil-riešenie (159 min), písmená (58 min) a všetky vyhodnotenia.
 3. **Kontrola prostredia prešla:** etapa1 dal na silver teste 458/800, rovnako ako vo fáze 1. Tréningový súbor má rovnaký sha256 ako v behu na Colabe (`results/phase2/env/inputs.json`).
 
-Prvé pokusy na Modale padli na prostredí (Python 3.12, chýbajúci `scipy`) a na nedostatku pamäte pri validácii s dávkou 16; opravené v commitoch `fdbbca8`, `1d9fd01`, `c47278b`. Výsledky pochádzajú z jedného úplného behu.
+Prvé pokusy na Modale padli na prostredí (Python 3.12, chýbajúci `scipy`) a na nedostatku pamäte pri validácii s dávkou 16; opravené v commitoch `fdbbca8`, `1d9fd01`, `c47278b`. Adaptéry pochádzajú z jedného úplného behu.
+
+4. **Oprava záložného čítania písmena (commit `19af5b5`, po review PR #12):** keď riešenie nekončí „Answer: X“, pripojí sa „Answer:“ a prečíta sa najpravdepodobnejšie písmeno. Písmeno za „Answer:“ je však token s medzerou („ A“), kód hľadal iba „A“, všetky písmená dostali rovnaké skóre a vyhralo prvé, teda A daného otočenia. Oprava berie obe formy. Vyhodnotenie destil-riešenia a učiteľa sa zopakovalo s tými istými adaptérmi; etapa1, písmená a destil-písmená čítajú písmeno priamo za promptom (bez medzery) a ich čísla sú nezmenené. Pôvodné (chybné) čísla destil-riešenia boli na dev gold a silver teste o 1–4 body nižšie, na slovenčine sa líšili o menej ako 1,5 bodu (slovenské riešenia takmer vždy končia „Answer: X“); učiteľ mal o 8–12 bodov menej.
 
 ### Výsledky
 
@@ -244,38 +246,37 @@ Plné tabuľky po jazykoch sú v [`results/phase2/phase2_summary.md`](results/ph
 | písmená+otočenia | 71,6 | 67,1 | 68,4 | 69,8 |
 | destil-písmená | 65,1 | 65,9 | 68,9 | 69,4 |
 | destil-písmená+otočenia | 69,5 | 67,9 | 72,2 | 73,2 |
-| destil-riešenie | 73,4 | 75,8 | 73,2 | 71,7 |
-| **destil-riešenie+otočenia** | **77,2** | **77,6** | **75,6** | **75,8** |
-| učiteľ | 76,9 | – | – | – |
-| učiteľ+otočenia | 81,4 | – | – | – |
+| destil-riešenie | 77,2 | 76,9 | 71,8 | 71,3 |
+| **destil-riešenie+otočenia** | **79,0** | **79,4** | **76,1** | **76,6** |
+| učiteľ | 88,5 | – | – | – |
+| učiteľ+otočenia | 89,6 | – | – | – |
 
 **Porovnania** (Δ v p. b., v zátvorke párový bootstrap 95 % interval, McNemar p):
 
 | porovnanie | dev gold | silver test | SK fin_only |
 |---|---|---|---|
-| destil-riešenie+otočenia − písmená+otočenia | **+5,6** [+0,9; +10,4], p = 0,025 | **+10,5** [+7,0; +14,0], p < 0,001 | +7,2 [+1,4; +12,9], p = 0,024 |
+| destil-riešenie+otočenia − písmená+otočenia | **+7,4** [+2,4; +12,1], p = 0,005 | **+12,2** [+8,8; +15,8], p < 0,001 | +7,7 [+2,4; +12,9], p = 0,011 |
 | destil-písmená+otočenia − písmená+otočenia | −2,1 [−5,9; +1,8], p = 0,36 | +0,8 [−1,8; +3,2], p = 0,63 | +3,8 [−0,5; +8,1], p = 0,15 |
-| destil-riešenie+otočenia − destil-písmená+otočenia | +7,7 [+3,0; +12,4], p = 0,002 | +9,8 [+6,4; +13,1], p < 0,001 | +3,3 [−1,9; +8,6], p = 0,28 |
-| destil-riešenie+otočenia − etapa1 | +14,8 [+8,9; +20,7], p < 0,001 | +20,4 [+16,4; +24,2], p < 0,001 | +18,7 [+12,0; +25,4], p < 0,001 |
+| destil-riešenie+otočenia − destil-písmená+otočenia | +9,5 [+4,4; +14,5], p < 0,001 | +11,5 [+8,2; +14,8], p < 0,001 | +3,8 [−1,4; +9,1], p = 0,20 |
+| destil-riešenie+otočenia − etapa1 | +16,6 [+10,7; +22,5], p < 0,001 | +22,1 [+18,2; +25,9], p < 0,001 | +19,1 [+12,0; +26,3], p < 0,001 |
 
-**Po jazykoch, dev gold** (etapa1 / písmená+otočenia / destil-riešenie+otočenia / učiteľ+otočenia): arabčina 66,0 / 70,1 / 83,5 / 85,6, čínština 62,0 / 64,8 / 59,2 / 71,8, angličtina 67,1 / 77,1 / 77,1 / 72,9, hindčina 56,0 / 74,0 / 84,0 / 90,0. Na silver teste je destil-riešenie+otočenia najlepší vo všetkých štyroch jazykoch (arabčina 80,5, čínština 70,5, angličtina 74,0, hindčina 85,5).
+**Po jazykoch, dev gold** (etapa1 / písmená+otočenia / destil-riešenie+otočenia / učiteľ+otočenia): arabčina 66,0 / 70,1 / 86,6 / 86,6, čínština 62,0 / 64,8 / 67,6 / 88,7, angličtina 67,1 / 77,1 / 71,4 / 90,0, hindčina 56,0 / 74,0 / 85,0 / 93,0. Na silver teste je destil-riešenie+otočenia najlepší vo všetkých štyroch jazykoch (arabčina 80,0, čínština 74,0, angličtina 77,0, hindčina 86,5).
 
 Čo z toho vyplýva:
 
-- **Destilácia riešení pomáha.** Destil-riešenie+otočenia je lepší ako písmená+otočenia na všetkých sadách (dev gold +5,6, silver +10,5, slovenčina +6 až +7 bodov, všetko p < 0,05) a je len ≈ 4 body pod 27B učiteľom na dev gold.
+- **Destilácia riešení pomáha.** Destil-riešenie+otočenia je lepší ako písmená+otočenia na všetkých sadách (dev gold +7,4, silver +12,2, slovenčina +7 až +8 bodov, všetko p < 0,05). Od 27B učiteľa ho na dev gold delí ≈ 10 bodov.
 - **Pomáha riešenie, nie samotný tréning na riešeniach.** Ten istý adaptér odpovedajúci priamo písmenom (destil-písmená) nie je preukázateľne lepší ako písmená. Zisk teda vzniká, keď model pri odpovedi naozaj rieši.
-- **Otočenia pomáhajú všetkým modelom fázy 2** (destil-riešenie +3,8 a +1,8, destil-písmená +4,4 a +2,0, písmená +3,3 a +0,2 bodu na dev gold a silver teste), etapa1 nie.
-- **Slabé miesto je čínština.** Na dev gold je destil-riešenie+otočenia v čínštine 59,2 % oproti 62,0 % etapy1 (rozdiel bez signifikancie, n = 71), bez otočení iba 50,7 %. Na silver teste je v čínštine naopak +18,5 bodu. Čínske otázky tvoria len 270 z 10 226 tréningových riadkov. Učiteľ na čínskych a anglických otázkach dev gold volí „A“ asi v polovici odpovedí (gold ≈ 25 %); príčinu sme nezisťovali.
-- **Najväčší zisk je v hindčine** (dev gold 56,0 → 84,0, silver 54,5 → 85,5).
+- **Otočenia pomáhajú všetkým modelom fázy 2** (destil-riešenie +1,8 a +2,5, destil-písmená +4,4 a +2,0, písmená +3,3 a +0,2 bodu na dev gold a silver teste), etapa1 nie.
+- **Jazyky:** najväčší zisk je v hindčine (dev gold 56,0 → 85,0, silver 54,5 → 86,5) a arabčine. V čínštine je zisk na dev gold malý a bez signifikancie (+5,6 oproti etape1, n = 71), na silver teste +22 bodov. V angličtine je destil-riešenie+otočenia na dev gold pod písmenami+otočeniami (71,4 vs 77,1, n = 70); na silver teste je naopak vyšší (77,0 vs 66,5). Čínske otázky tvoria len 270 z 10 226 tréningových riadkov.
 
 ### Obmedzenia fázy 2
 
 - **Jeden tréning na model.** Fáza 1 ukázala, že dva tréningy tej istej konfigurácie sa môžu líšiť až o ≈ 9 bodov. Rozdiel destil-riešenie vs písmená na dev gold (+5,6) je preto potrebné brať opatrne; na silver teste (+10,5, n = 800) a na slovenčine je smer rovnaký. Viac seedov sme nespúšťali.
 - Učiteľ bežal na dvoch miestach (otázky T1 na Colabe, slovenské na Modale), s tým istým modelom, kódom a seedom. Slovenské riešenia vznikli znova, preto sa počty mierne líšia od behu na Colabe (8 569 vs 8 568 ponechaných).
 - Učiteľ je 4-bitová AWQ verzia (FP8 sa na 40 GB nezmestí s cache) a mal limit 1 024 tokenov; 20 % tréningových otázok preto destil-riešenie nevidí s riešením (písmená ich má).
-- Pri 88 z 1 320 promptov na dev gold (silver: 294 z 3 111) destil-riešenie nenapísal „Answer: X“ a písmeno sa prečítalo záložne z textu.
+- Pri 89 z 1 320 promptov na dev gold (silver: 279 z 3 111) destil-riešenie nenapísal „Answer: X“ a písmeno sa prečítalo záložne za pripojeným „Answer:“. Učiteľ takto skončil pri 320 z 1 320 promptov.
 - Etapa1 a písmená/destil-riešenie sa líšia viacerými vecami naraz (model, dáta, spôsob odpovede); hlavný záver o destilácii sa preto opiera o porovnanie s písmenami, nie s etapou1.
-- Warmup v `train_qwen_lora.py` z etapy 1 je v skutočnosti 0 krokov (`warmup_ratio` sa posiela do `warmup_steps`); ponechané kvôli rovnakému kódu ako etapa 1.
+- `train_qwen_lora.py` z etapy 1 posiela `--warmup-ratio` (0,03) do parametra `warmup_steps`. Transformers 5.24 berie desatinné `warmup_steps` menšie ako 1 ako podiel krokov, takže warmup je naozaj 3 %: v logoch tréningu learning rate rastie a 2e-4 dosiahne po ≈ 62 krokoch z 2 050 (destil-riešenie) a ≈ 40 z 1 280 (písmená). Platí to aj pre fázu 1 (rovnaká verzia). Staršie verzie transformers by hodnotu brali ako 0 krokov; verzia z etapy 1 sa nezapísala.
 - Slovenský train je ≈ 10 % tréningových dát metódy; jeho vplyv na štyri jazyky súťaže sme samostatne nemerali.
 
 ### Ako zopakovať

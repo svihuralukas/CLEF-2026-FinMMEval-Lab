@@ -14,8 +14,8 @@
     "mode": "cot",
     "data": "/content/drive/MyDrive/CLEF_2026_stage2/inputs/dev_gold.jsonl",
     "prompts": 1320,
-    "letter_fallback": 88,
-    "seconds": 130
+    "letter_fallback": 89,
+    "seconds": 141
   },
   "dev_gold/T": {
     "model": "QuantTrio/Qwen3.6-27B-AWQ",
@@ -23,8 +23,8 @@
     "mode": "cot",
     "data": "/content/drive/MyDrive/CLEF_2026_stage2/inputs/dev_gold.jsonl",
     "prompts": 1320,
-    "letter_fallback": 319,
-    "seconds": 1063
+    "letter_fallback": 320,
+    "seconds": 1108
   },
   "silver_test/B1": {
     "model": "Qwen/Qwen3-4B-Instruct-2507",
@@ -41,8 +41,8 @@
     "mode": "cot",
     "data": "/content/repo/task1_training_baselines/test_data_public/task1_final_test_public_data_label_by_LLMs.jsonl",
     "prompts": 3111,
-    "letter_fallback": 294,
-    "seconds": 320
+    "letter_fallback": 279,
+    "seconds": 346
   },
   "sk_fin_only/B1": null,
   "sk_fin_only/M": null,
@@ -61,7 +61,7 @@
     "mode": "cot",
     "data": "/content/data/sk_test.jsonl",
     "prompts": 1321,
-    "letter_fallback": 20,
-    "seconds": 129
+    "letter_fallback": 15,
+    "seconds": 149
   }
 }

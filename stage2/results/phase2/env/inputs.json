@@ -3,7 +3,7 @@
   "gpu": "NVIDIA A100-SXM4-40GB",
   "commits": {
     "stage1": "77636c4",
-    "method": "90f93e1",
+    "method": "19af5b5",
     "slovak": "22e7e82"
   },
   "pinned_versions": {
