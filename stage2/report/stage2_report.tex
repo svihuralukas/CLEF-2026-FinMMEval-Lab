@@ -48,7 +48,8 @@ aggregate results are in our repository~\cite{ourrepo}.
 FinMMEval is a lab at CLEF 2026 that evaluates financial AI systems across languages and modalities
 \cite{xie2026overview,finmmeval2026site}. In Task~1 a system receives a multiple-choice question from a finance
 or accounting exam in English, Chinese, Arabic or Hindi and returns the letter of the correct option; the metric is
-accuracy \cite{xie2026task1}. Our stage-1 report \cite{stage1report} describes the task, the data, the official
+accuracy \cite{xie2026task1}. The questions come from RealFin (English and Chinese) \cite{dai2026realfin}, SAHM
+(Arabic) \cite{elbadry2026sahm} and BhashaBench-Finance (Hindi) \cite{devane2025bhashabenchv1}. Our stage-1 report \cite{stage1report} describes the task, the data, the official
 baselines and our evaluation sets.
 
 \paragraph{Summary of stage 1.} The official baselines fine-tune a 3B model with LoRA \cite{hu2021lora} to output
@@ -145,8 +146,9 @@ set. It uses the same prompt template as the training data (\code{data\_cleaning
 test from stage~1 is kept so that the numbers can be compared with stage~1; its labels come from language models,
 and on the development questions, where both are available, the silver labelling procedure agreed with the
 official answers on about 93\,\% of the questions. When the two sets disagree, dev gold takes precedence. The
-official answers may not be published, so the dev gold file and all per-question outputs stay out of the public
-repository; only aggregate numbers are committed.
+official answers were provided by the organizers on request for academic use, and we do not redistribute them
+without their permission; the dev gold file and all per-question outputs therefore stay out of the public
+repository, and only aggregate numbers are committed.
 
 \section{Evaluation methodology}
 \label{sec:metrics}
