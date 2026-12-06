@@ -39,3 +39,7 @@ Thumbs.db
 # --- Official gold answers and everything derived from them (do not publish until organizers allow) ---
 task1_training_baselines/gold/
 gold/
+
+# --- Slovak NBS exam questions (licence: not published) and stage-2 generated data ---
+sk_dataset/
+stage2/data/
