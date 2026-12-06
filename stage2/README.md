@@ -269,10 +269,25 @@ Plné tabuľky po jazykoch sú v [`results/phase2/phase2_summary.md`](results/ph
 - **Otočenia pomáhajú všetkým modelom fázy 2** (destil-riešenie +1,8 a +2,5, destil-písmená +4,4 a +2,0, písmená +3,3 a +0,2 bodu na dev gold a silver teste), etapa1 nie.
 - **Jazyky:** najväčší zisk je v hindčine (dev gold 56,0 → 85,0, silver 54,5 → 86,5) a arabčine. V čínštine je zisk na dev gold malý a bez signifikancie (+5,6 oproti etape1, n = 71), na silver teste +22 bodov. V angličtine je destil-riešenie+otočenia na dev gold pod písmenami+otočeniami (71,4 vs 77,1, n = 70); na silver teste je naopak vyšší (77,0 vs 66,5). Čínske otázky tvoria len 270 z 10 226 tréningových riadkov.
 
+### Druhý seed (2026-12-06)
+
+Po review PR #12 sa písmená a destil-riešenie natrénovali ešte raz so seedom 2027 (inak rovnaké dáta, nastavenia a vyhodnotenie; `notebooks/phase2_method.ipynb`, časť 10). Plné čísla sú v [`results/phase2/phase2_seed2.md`](results/phase2/phase2_seed2.md).
+
+| sada | seed | písmená+otočenia | destil-riešenie+otočenia | Δ | p |
+|---|---|---:|---:|---|---:|
+| dev gold | 2026 | 71,6 | 79,0 | +7,4 [+2,4; +12,1] | 0,005 |
+| dev gold | 2027 | 73,4 | 79,3 | +5,9 [+0,9; +10,9] | 0,027 |
+| silver test | 2026 | 67,1 | 79,4 | +12,2 [+8,8; +15,8] | < 0,001 |
+| silver test | 2027 | 66,4 | 78,2 | +11,9 [+8,6; +15,1] | < 0,001 |
+
+- Zisk destilácie je pri oboch seedoch kladný a signifikantný; priemer cez seedy je +6,7 bodu na dev gold a +12,1 na silver teste.
+- Medzi seedmi sa presnosť zmenila najviac o 1,8 bodu. Rovnakú odpoveď dali dva seedy pri 82–88 % otázok (písmená+otočenia 88,2 % a 87,4 %, destil-riešenie+otočenia 82,5 % a 83,6 % na dev gold a silver teste). Vo fáze 1 sa dva tréningy E1 (Qwen2.5-3B, ten istý seed, iné prostredie) zhodli iba na ≈ 69 % otázok.
+- Tréning trval 68 min (písmená) a 164 min (destil-riešenie) na A100 40 GB.
+
 ### Obmedzenia fázy 2
 
-- **Jeden tréning na model.** Fáza 1 ukázala, že dva tréningy tej istej konfigurácie sa môžu líšiť až o ≈ 9 bodov. Rozdiel destil-riešenie vs písmená na dev gold (+5,6) je preto potrebné brať opatrne; na silver teste (+10,5, n = 800) a na slovenčine je smer rovnaký. Viac seedov sme nespúšťali.
-- Učiteľ bežal na dvoch miestach (otázky T1 na Colabe, slovenské na Modale), s tým istým modelom, kódom a seedom. Slovenské riešenia vznikli znova, preto sa počty mierne líšia od behu na Colabe (8 569 vs 8 568 ponechaných).
+- **Dva tréningy na model** (seed 2026 a 2027) a druhý seed sa vyhodnotil iba na dev gold a silver teste. Dva seedy ukazujú, že výsledok nie je náhoda jedného tréningu, ale na odhad rozptylu je to málo.
+- Učiteľ bežal na dvoch miestach (otázky T1 na Colabe, slovenské na Modale), s tým istým modelom, kódom a seedom. Slovenské riešenia vznikli znova, preto sa počty mierne líšia od behu na Colabe (8 569 vs 8 568 ponechaných). Pre druhý seed sa slovenské riešenia vygenerovali ešte raz (8 570 ponechaných, `results/phase2/env/teacher_stats_seed2.json`); vLLM pri vzorkovaní nie je úplne deterministický.
 - Učiteľ je 4-bitová AWQ verzia (FP8 sa na 40 GB nezmestí s cache) a mal limit 1 024 tokenov; 20 % tréningových otázok preto destil-riešenie nevidí s riešením (písmená ich má).
 - Pri 89 z 1 320 promptov na dev gold (silver: 279 z 3 111) destil-riešenie nenapísal „Answer: X“ a písmeno sa prečítalo záložne za pripojeným „Answer:“. Učiteľ takto skončil pri 320 z 1 320 promptov.
 - Etapa1 a písmená/destil-riešenie sa líšia viacerými vecami naraz (model, dáta, spôsob odpovede); hlavný záver o destilácii sa preto opiera o porovnanie s písmenami, nie s etapou1.
@@ -283,7 +298,7 @@ Plné tabuľky po jazykoch sú v [`results/phase2/phase2_summary.md`](results/ph
 
 1. Na Colabe: `notebooks/phase2_method.ipynb` (A100), vstupy na Drive ako vo fáze 1 (`inputs/public_task1_train_clean.jsonl`, `inputs/dev_gold.jsonl`, adaptér etapy 1).
 2. Alebo na Modale: nahrať tie isté vstupy na volume `clef-stage2` a spustiť `modal run --detach stage2/modal/phase2_modal.py --commit <commit>`.
-3. Do repa ide iba `phase2_summary.md`, `stats/` a `env/`. Priečinky `eval/` a `texts/` (odpovede po otázkach s gold odpoveďami dev sady) a cache učiteľa zostávajú mimo repa; adaptéry sú v `task1_training_baselines/artifacts/phase2_modal/` (git ich ignoruje).
+3. Do repa ide iba `phase2_summary.md`, `phase2_seed2.md`, `stats/` a `env/`. Priečinky `eval/` a `texts/` (odpovede po otázkach s gold odpoveďami dev sady) a cache učiteľa zostávajú mimo repa; adaptéry sú v `task1_training_baselines/artifacts/phase2_modal/` (git ich ignoruje).
 
 ## Git
 
