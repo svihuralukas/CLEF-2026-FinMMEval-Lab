@@ -217,7 +217,12 @@ Gemini súbor má 800 záznamov (posledný riadok bez znaku nového riadku, pret
 
 ## 4. Meranie presnosti silver labelov (pripravené, nespustené)
 
-`silver_dev_eval.py` – dev sadu označia tie isté tri LLM rovnakým postupom ako test, nezhody sa vyriešia naslepo (bez gold) a výsledok sa porovná s gold: celkovo, po jazykoch, pre každé LLM a pre skupiny unanimous / majority / manual. Presnosť v skupinách sa potom použije ako odhad spoľahlivosti testových labelov v rovnakých skupinách. Postup: `prepare` → označiť LLM → `sheet` → doplniť `resolved` → `evaluate`.
+`silver_dev_eval.py` – dev sadu označia tie isté tri LLM rovnakým postupom ako test, nezhody sa vyriešia naslepo (bez gold) a výsledok sa porovná s gold: celkovo, po jazykoch, pre každé LLM a pre skupiny unanimous / majority / manual. Presnosť v skupinách sa potom použije ako odhad spoľahlivosti testových labelov v rovnakých skupinách. Postup: `prepare` → označiť LLM → `collect` → `sheet` → doplniť `resolved` → `evaluate`. Pravidlo z testu: čínska otázka, ktorá je prekladom anglickej, dostane silver label anglického originálu (dvojice: `dev_en_zh_pairs_review.csv`).
+
+Dvojice EN–ZH v dev sade: 69; čínske bez anglického náprotivku: `zh-task1-final-dev-017`, `zh-task1-final-dev-067`. Poznámky z kontroly:
+
+- `zh-task1-final-dev-017`: English original is TEST en-task1-final-hidden-142 (IRS notice, 2,560 USD), not a dev item.
+- `zh-task1-final-dev-067`: Auto-match en-task1-final-dev-066 is wrong (OTC derivatives vs. portfolio management). No English dev counterpart. en-task1-final-dev-066 is the original of TEST zh-task1-final-hidden-007.
 
 ## 5. Obmedzenia
 

@@ -1,0 +1,33 @@
+{
+  "test": 265,
+  "test_final": 265,
+  "test_final_fin_only": 209,
+  "excluded_by_kvalita": {},
+  "final_typ_otazky": {
+    "vseobecne_pravo": 56,
+    "pravna_regulacna": 136,
+    "konceptualna": 58,
+    "faktograficka": 15
+  },
+  "final_narocnost": {
+    "1": 43,
+    "2": 197,
+    "3": 25
+  },
+  "final_zavislost_od_SR": {
+    "ano": 193,
+    "nie": 72
+  },
+  "final_kvalita": {
+    "ok": 265
+  },
+  "final_by_sector": {
+    "vseobecna_cast": 48,
+    "poistenie_zaistenie": 41,
+    "kapitalovy_trh": 41,
+    "vklady": 40,
+    "uvery": 35,
+    "dds": 38,
+    "sds": 22
+  }
+}

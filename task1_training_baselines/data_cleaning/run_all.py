@@ -5,6 +5,7 @@ Run from task1_training_baselines/:
     python data_cleaning/run_all.py
 
 1. build_dev_gold.py           golden dev set -> gold/dev_gold.jsonl   (skipped if gold/dev_gold/ is missing)
+   silver_dev_eval.py pairs     EN-ZH pairs in the dev set -> reports/dev_en_zh_pairs.csv
 2. check_test_set.py           test set: format, duplicates, EN-ZH pairs, LLM caches, agreement groups
 3. selftest_clean_train.py     synthetic self-test of all training-data rules
 4. clean_train.py              training data: repairs, drops, flags, leakage vs test + dev
@@ -29,6 +30,7 @@ def run(script: str, *args: str) -> None:
 if __name__ == "__main__":
     if DEV_SRC_DIR.exists():
         run("build_dev_gold.py")
+        run("silver_dev_eval.py", "pairs")          # EN-ZH translation pairs in the dev set (needed for silver rule)
     else:
         print(f"\n=== build_dev_gold.py SKIPPED: {DEV_SRC_DIR} not found (dev questions + gold answers)")
     run("check_test_set.py")

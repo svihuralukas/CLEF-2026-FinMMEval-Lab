@@ -1,0 +1,165 @@
+{
+  "seed": 42,
+  "steps": [
+    {
+      "step": "F1_exactly_one_correct_and_5_options",
+      "before": 1334,
+      "after": 1334,
+      "removed": 0,
+      "removed_by_reason": {}
+    },
+    {
+      "step": "D1_D2_deduplication",
+      "before": 1334,
+      "after": 1325,
+      "removed": 9,
+      "by_type": {
+        "D1_exact_duplicate_dropped": 6,
+        "D1b_wording_variant_dropped": 3,
+        "D3_same_question_text_other_options_kept": 31,
+        "D3_near_duplicate_kept": 2
+      },
+      "cross_sector_duplicates": 9
+    }
+  ],
+  "letters_before_shuffle": {
+    "A": 1325,
+    "B": 0,
+    "C": 0,
+    "D": 0,
+    "E": 0
+  },
+  "letters_after_shuffle": {
+    "A": 264,
+    "B": 245,
+    "C": 291,
+    "D": 250,
+    "E": 275
+  },
+  "letters_after_shuffle_chi2_uniform": {
+    "chi2": 5.291,
+    "df": 4,
+    "p_value": 0.2588
+  },
+  "not_shuffled_letter_references": [],
+  "full": {
+    "rows": 1325,
+    "by_sector": {
+      "vseobecna_cast": 235,
+      "poistenie_zaistenie": 202,
+      "kapitalovy_trh": 214,
+      "vklady": 204,
+      "uvery": 171,
+      "dds": 192,
+      "sds": 107
+    },
+    "by_sector_level": {
+      "vseobecna_cast/vseobecna": 235,
+      "poistenie_zaistenie/stredny": 137,
+      "poistenie_zaistenie/vyssi": 65,
+      "kapitalovy_trh/stredny": 168,
+      "kapitalovy_trh/vyssi": 46,
+      "vklady/stredny": 146,
+      "vklady/vyssi": 58,
+      "uvery/stredny": 147,
+      "uvery/vyssi": 24,
+      "dds/stredny": 137,
+      "dds/vyssi": 55,
+      "sds/stredny": 81,
+      "sds/vyssi": 26
+    }
+  },
+  "split": {
+    "seed": 42,
+    "test_share": 0.2,
+    "by_sector": {
+      "dds": {
+        "questions": 192,
+        "train": 154,
+        "test": 38,
+        "test_share_pct": 19.8
+      },
+      "kapitalovy_trh": {
+        "questions": 214,
+        "train": 173,
+        "test": 41,
+        "test_share_pct": 19.2
+      },
+      "poistenie_zaistenie": {
+        "questions": 202,
+        "train": 161,
+        "test": 41,
+        "test_share_pct": 20.3
+      },
+      "sds": {
+        "questions": 107,
+        "train": 85,
+        "test": 22,
+        "test_share_pct": 20.6
+      },
+      "uvery": {
+        "questions": 171,
+        "train": 136,
+        "test": 35,
+        "test_share_pct": 20.5
+      },
+      "vklady": {
+        "questions": 204,
+        "train": 164,
+        "test": 40,
+        "test_share_pct": 19.6
+      },
+      "vseobecna_cast": {
+        "questions": 235,
+        "train": 187,
+        "test": 48,
+        "test_share_pct": 20.4
+      }
+    },
+    "train": 1060,
+    "test": 265,
+    "groups_total": 1291,
+    "near_identical_question_pairs_grouped": 48,
+    "groups_with_more_than_one_question": 28,
+    "questions_in_multi_question_groups": 62,
+    "overlap_identical_question_text": 0,
+    "overlap_near_identical_question_text_jaccard_ge_0.9": 0,
+    "train_by_level": {
+      "vseobecna": 187,
+      "stredny": 659,
+      "vyssi": 214
+    },
+    "test_by_level": {
+      "vseobecna": 48,
+      "stredny": 157,
+      "vyssi": 60
+    },
+    "letters_train": {
+      "A": 212,
+      "B": 192,
+      "C": 238,
+      "D": 199,
+      "E": 219
+    },
+    "letters_test": {
+      "A": 52,
+      "B": 53,
+      "C": 53,
+      "D": 51,
+      "E": 56
+    }
+  },
+  "pilot20": {
+    "rows": 20,
+    "from": "train",
+    "by_sector": {
+      "vseobecna_cast": 3,
+      "poistenie_zaistenie": 3,
+      "kapitalovy_trh": 3,
+      "vklady": 3,
+      "uvery": 3,
+      "dds": 3,
+      "sds": 2
+    }
+  }
+}
