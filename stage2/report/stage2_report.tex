@@ -6,6 +6,8 @@
 \usepackage{amsmath}
 \usepackage{graphicx}
 \usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{fvextra}
 \usepackage{multirow}
 \usepackage{xcolor}
 \usepackage{enumitem}
@@ -21,7 +23,7 @@
 
 \title{Project Report: FinMMEval 2026, Task 1\\Financial Exam Question Answering\\[4pt]\large Stage 2: Own Method and Evaluation}
 \author{Lukáš Švihura, Ján Hrbál, Dominik Keil}
-\date{December 2026}
+\date{}
 
 \begin{document}
 \maketitle
@@ -46,13 +48,13 @@ aggregate results are in our repository~\cite{ourrepo}.
 \section{Introduction}
 
 FinMMEval is a lab at CLEF 2026 that evaluates financial AI systems across languages and modalities
-\cite{xie2026overview,finmmeval2026site}. In Task~1 a system receives a multiple-choice question from a finance
+\cite{xie2026overview}. In Task~1 a system receives a multiple-choice question from a finance
 or accounting exam in English, Chinese, Arabic or Hindi and returns the letter of the correct option; the metric is
 accuracy \cite{xie2026task1}. The questions come from RealFin (English and Chinese) \cite{dai2026realfin}, SAHM
 (Arabic) \cite{elbadry2026sahm} and BhashaBench-Finance (Hindi) \cite{devane2025bhashabenchv1}. Our stage-1 report \cite{stage1report} describes the task, the data, the official
 baselines and our evaluation sets.
 
-\paragraph{Summary of stage 1.} The official baselines fine-tune a 3B model with LoRA \cite{hu2021lora} to output
+\paragraph{Summary of stage 1.} The official baselines fine-tune a 3B model with LoRA to output
 only the answer letter. We trained both official baselines, Qwen2.5-3B-Instruct \cite{qwen25} and
 Ministral-3-3B-Instruct \cite{ministral3}, with the official script and evaluated them on 800 final-test questions
 whose answers we labelled with three large language models (silver labels). They reached 57.3\,\% and 62.4\,\%,
@@ -154,9 +156,9 @@ repository, and only aggregate numbers are committed.
 \label{sec:metrics}
 
 The main metric is accuracy, reported overall, per language and as the macro average over the four languages.
-For every accuracy we give a 95\,\% Wilson interval \cite{wilson1927}. Because all systems answer the same
+For every accuracy we give a 95\,\% Wilson interval. Because all systems answer the same
 questions, comparisons are paired: we report the difference in accuracy with a 95\,\% paired bootstrap interval
-\cite{efron1993bootstrap} (questions resampled with replacement) and the exact two-sided McNemar test
+(questions resampled with replacement) and the exact two-sided McNemar test
 \cite{mcnemar1947} on the discordant questions (one system right, the other wrong). All statistics are computed by
 \code{stage2/compare\_runs.py}. With $n=338$ differences below about 5 points are rarely significant, and per-language groups (70--100
 questions) only show large differences; we state this wherever a
@@ -256,14 +258,13 @@ The stage-1 baselines learn to output a single letter. A 3B model trained this w
 answer in one step, although many exam questions need a calculation or several reasoning steps; the stage-1
 task requires finance vocabulary, calculations and an understanding of concepts \cite{stage1report}. The best systems in
 the task use large proprietary models with chain-of-thought prompting, self-consistency or verification
-\cite{xie2026task1}. Large models can solve the questions step by step \cite{wei2022cot}, but they are expensive to
+\cite{xie2026task1}. Large models can solve the questions step by step, but they are expensive to
 run. Rationale distillation transfers this ability to a small model: a large teacher writes solutions for the
-training questions and the small student is fine-tuned to produce them \cite{ho2023reasoning,hsieh2023distilling};
-this extends classic knowledge distillation \cite{hinton2015distilling} from output probabilities to written
-reasoning. Our method combines this with two ideas aimed at known weaknesses of the baseline:
+training questions and the small student is fine-tuned to produce them \cite{ho2023reasoning};
+this extends classic knowledge distillation from output probabilities to written reasoning. Our method combines this with two ideas aimed at known weaknesses of the baseline:
 \begin{itemize}
   \item \textbf{Position bias.} Language models prefer certain option positions in multiple-choice questions
-  \cite{zheng2024pride,pezeshkpour2024order}, and the training data are unevenly distributed (e.g.\ only 6 of
+  \cite{zheng2024pride}, and the training data are unevenly distributed (e.g.\ only 6 of
   135 Chinese training answers are D). We shuffle the options in training and, at test time, answer every
   question in all cyclic rotations of its options and vote; a position preference then affects every option
   equally. Voting over several solutions is the self-consistency idea \cite{wang2023selfconsistency}; here the
@@ -304,9 +305,9 @@ with another order. Questions whose options refer to other options (``all of the
 order (131 questions). After shuffling, the answer letters are close to uniform in every language. The validation
 rows of T1 are kept unchanged.
 
-\paragraph{Teacher.} The teacher is Qwen3.6-27B, a recent dense open model of the Qwen3 family \cite{qwen3}, in
-its 4-bit AWQ version \cite{lin2024awq,qwen36_awq}: the official FP8 version leaves no memory for the KV cache on
-a 40\,GB A100, the GPU we used. It runs in vLLM \cite{kwon2023vllm} with thinking mode switched off. The prompt
+\paragraph{Teacher.} The teacher is Qwen3.6-27B, a recent dense open model of the Qwen3 family, in
+its 4-bit AWQ version \cite{qwen36_awq}: the official FP8 version leaves no memory for the KV cache on
+a 40\,GB A100, the GPU we used. It runs in vLLM with thinking mode switched off. The prompt
 keeps the question and options of the task prompt and replaces the instruction by a request to solve the question
 step by step (identify the concept, carry out every calculation, check the options) and to end with
 ``Answer: X''; the teacher is also asked to write in English and to keep the solution under about 250 words.
@@ -426,7 +427,7 @@ GPU & \multicolumn{2}{l}{NVIDIA A100-SXM4-40GB (phase 2); A100 40/80\,GB on Cola
 
 Tables~\ref{tab:hparams} and~\ref{tab:env} give all settings. The teacher's solutions for the training part of T1
 were generated on Google Colab (A100 40\,GB, 272 minutes for all 10{,}701 questions). When the Colab runtime ended
-before training, the remaining steps were run on Modal \cite{modal} with the same notebook and the same library
+before training, the remaining steps were run on Modal with the same notebook and the same library
 versions (\code{stage2/modal/phase2\_modal.py}); the teacher solutions of T1 were read from the saved cache and the
 Slovak solutions were generated again (Slovak texts are never written to shared storage). The training file had
 the same SHA-256 in both places, and the stage-1 adapter E0 gave the same 458/800 silver-test answers as in
@@ -435,7 +436,7 @@ phase~1.
 \paragraph{Correction after review.} The fallback for solutions without a final ``Answer: X'' line originally
 read the most likely letter token, but after ``Answer:'' the tokenizer produces the letter with a leading space
 (`` A''), which was not among the candidates. All letters then received the same score and the first one of the
-rotation won. A reviewer in our team found this; the fix (commit \code{19af5b5}) considers both token forms. M
+rotation won. A team member found this in a review done with an AI assistant (see the AI-usage appendix, D4); the fix (commit \code{19af5b5}) considers both token forms. M
 and T were evaluated again with the same adapters; the letter-based runs (E0, B1, Mp) read the letter directly
 after the prompt and were not affected. All numbers in this report are after the fix.
 
@@ -786,27 +787,14 @@ kept by the team (they are trained partly on NBS questions, whose licence does n
 
 Large language models were used both as part of the method and as tools. As part of the method, Qwen3.6-27B
 (teacher) generated the training solutions (Section~\ref{sec:method}); its prompts are in
-\code{stage2/method/cot.py}. As tools, by author:
-
-\paragraph{Lukáš Švihura.}
-\begin{itemize}
-  \item Claude Opus 5.5 in Claude Code (coding agent): design discussions for both phases, writing and testing the
-  scripts in \code{stage2/} and the notebooks, running the Colab and Modal experiments, computing the statistics,
-  fixing the fallback error found in review, writing the README sections and drafting this report. All outputs were
-  reviewed by the team; the repository history records every change. \linkneeded
-\end{itemize}
-
-\paragraph{Ján Hrbál.}
-\begin{itemize}
-  \item \linkneeded
-\end{itemize}
-
-\paragraph{Dominik Keil.}
-\begin{itemize}
-  \item \linkneeded
-\end{itemize}
+\code{stage2/method/cot.py}. As tools, all three authors used Claude Opus 5.5, as a chat assistant and as a
+coding agent. Every such use is documented in the separate appendix \emph{Use of large language models and AI
+agents} at the end of this report, with the tool, the purpose, the key prompts and the relevant outputs.
 
 \bibliographystyle{unsrt}
 \bibliography{references}
+
+\clearpage
+\input{ai_usage_appendix}
 
 \end{document}

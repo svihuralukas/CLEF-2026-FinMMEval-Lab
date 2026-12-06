@@ -1,0 +1,524 @@
+% ============================================================
+%  Appendix: Use of LLMs and AI agents  (Stage 2)
+%  Separate appendix as required by the assignment
+%  (tool / model, purpose, prompts, relevant outputs).
+%  Requires in the preamble:  \usepackage[utf8]{inputenc} \usepackage[T1]{fontenc}
+%                             \usepackage{booktabs} \usepackage{tabularx} \usepackage{fvextra}
+% ============================================================
+
+\section*{Appendix: Use of large language models and AI agents (Stage 2)}
+\addcontentsline{toc}{section}{Appendix: Use of LLMs and AI agents}
+
+This appendix documents every use of large language models (LLMs) and AI agents in Stage~2.
+For each use we give the tool, the purpose, the key prompts (verbatim or as a faithful excerpt, in the
+language in which they were written) and the relevant outputs.
+
+For each use we list the prompts that defined the task or influenced the output; short clarifying
+questions, confirmations and purely conversational messages are omitted.
+
+\paragraph{General rules we followed.}
+\begin{itemize}
+  \item No model output was used without human review; code produced with an LLM was run and its results
+        were checked against the source data.
+  \item LLMs were \emph{not} used as annotators in the human annotation of the Slovak dataset: both
+        annotators labelled the test split themselves, without AI. Agreement (Cohen's $\kappa$) is computed
+        only from these independent human labels.
+  \item Where an LLM produced labels (silver labels of the test set, Stage~1; accuracy estimate of the
+        silver labels, this stage), this is stated explicitly next to the result.
+\end{itemize}
+
+\subsection*{Overview}
+
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{@{}l p{2.3cm} p{4.4cm} X@{}}
+\toprule
+\# & Member & Tool / model & Purpose \\
+\midrule
+J1 & J.\ Hrbál & Claude Opus 5.5, agent with repository access & planning of Stage~2, integration and verification of all generated code, git workflow \\
+J2 & J.\ Hrbál & Claude Opus 5.5, separate chat & cleaning pipeline of the public training data, golden dev set, test-set annotations \\
+J3 & J.\ Hrbál & Claude Opus 5.5, 10 new chats & estimate of silver-label accuracy on the official dev set \\
+J4 & J.\ Hrbál & Claude Opus 5.5, chat + agent & Slovak dataset: pipeline from the NBS question bank, train/test split \\
+J5 & J.\ Hrbál & Claude Opus 5.5, agent & annotation support: guideline, cheat sheet, spreadsheets, agreement computation \\
+J6 & J.\ Hrbál, D.\ Keil & Claude Opus 5.5, agent & proposals for resolving annotator disagreements (reviewed by both annotators) \\
+J7 & J.\ Hrbál & Claude Opus 5.5, agent & public release of the Slovak dataset without NBS texts, licences, reproducibility \\
+J8 & J.\ Hrbál & Claude Opus 5.5, agent & drafting of this appendix \\
+L1 & L.\ Švihura & Claude Opus 5.5 in Claude Code (agent with repository access) & design of the Stage~2 method and plan, choice of the teacher and student models \\
+L2 & L.\ Švihura & Claude Opus 5.5 in Claude Code & first attempt, abandoned: \texttt{dev\_gold} evaluation mode, \texttt{compare\_runs.py}, Colab notebook, cascade over Qwen3-32B (PRs \#8 and \#10, closed); review of a quality checklist \\
+L3 & L.\ Švihura & Claude Opus 5.5 in Claude Code, built-in browser, Google Drive connector & phase~1: Stage-1 baselines retrained on the cleaned training data (Colab notebook, statistics, PR \#11) \\
+L4 & L.\ Švihura & Claude Opus 5.5 in Claude Code, built-in browser, Modal CLI & phase~2: code and runs of the teacher--student method on Colab and Modal (PR \#12) \\
+L5 & L.\ Švihura & Claude Opus 5.5 in Claude Code, Modal CLI & fix of the evaluation error found in review, second training seed \\
+L6 & L.\ Švihura & Claude Opus 5.5 in Claude Code & Stage~2 README and the Stage~2 report in \LaTeX{} \\
+L7 & L.\ Švihura & Claude Opus 5.5 in Claude Code & extraction of the prompts, drafting of part L of this appendix \\
+D1 & D.\ Keil & Claude Opus 5.5, claude.ai chat & first plan of Stage~2; whether an own dataset counts as a contribution \\
+D2 & D.\ Keil & Claude Opus 5.5, claude.ai chat & technical check of the annotation file of annotator B (no change of labels) \\
+D3 & D.\ Keil & Claude Opus 5.5, claude.ai chat, web search & whether the NBS question bank may be used and published \\
+D4 & D.\ Keil & Claude Opus 5.5, claude.ai chat with a sandboxed workspace (read-only clone of the repository) & reviews of PRs \#8, \#10, \#11 and \#12, recomputation of the statistics, merge order \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+% ------------------------------------------------------------
+\subsection*{J1 -- Planning, integration and verification (agent)}
+\begin{description}
+  \item[Tool.] Claude Opus 5.5 in the Claude app with a bridge to the author's PC (shell in a sandboxed VM
+        with access to the repository folder; no push rights). December 2026.
+  \item[Purpose.] Planning Stage~2, explaining the assignment criteria, running the pipelines, committing to feature branches
+        (\texttt{data-cleaning}, \texttt{slovak-dataset}); pushing and merging was done by the team.
+  \item[Key prompts.] Slovak, excerpts:
+\begin{Verbatim}[fontsize=\footnotesize,breaklines=true]
+„stage 2 začína teraz; najprv treba opraviť dataset ....chceloby to nejaky poriadny workflow, ja ti teraz napišem všetko na čo sme prišli že sa dá v našich dátach vyčistiť/zlepšiť....“
+„...vedel by si mi teda povedať či sú tieto zmeny valídne ak niektoré návrhy valídne nie sú tak nechaj iba to čo má logiku pre naše zadanie“
+„pushni to ako PR, nech to Lukáš skontroluje pred merge“
+\end{Verbatim}
+  \item[Output and use.] Evaluation of the proposed changes and modifications to the terms of reference. Integration of the cleanup pipeline ; PR~\#7
+        (data cleaning, merged by L.\ Švihura).
+\end{description}
+
+% ------------------------------------------------------------
+\subsection*{J2 -- Cleaning pipeline of the public training data}
+\begin{description}
+  \item[Tool.] Claude Opus 5.5, separate chat; files uploaded as ZIP archives.
+  \item[Purpose.] Design and implementation of \texttt{data\_cleaning/} (rules R1--L1, A1, golden dev set
+        construction, test annotations).
+  \item[Key prompts.] Slovak, verbatim excerpts of the four task messages of this chat, in order:
+\begin{Verbatim}[fontsize=\footnotesize,breaklines=true]
+(1) Úvodný kontext:
+Si môj asistent pri školskom projekte z predmetu Spracovanie prirodzeného jazyka (FEI TUKE). ...
+## Úloha: Vyčistiť dataset pred 2. etapou ...
+## Pravidlá
+- Všetko rob skriptom (Python), ktorý sa dá spustiť znova a dá rovnaký výsledok. Surové dáta
+  nikdy neprepisuj ...
+- Súbor s gold odpoveďami a golden testovú sadu NEDÁVAJ do verejného repozitára ...
+- Netvrď nič, čo nie je overené dátami. Ak si niečím nie si istý, opýtaj sa ma.
+- Postupuj po krokoch: najprv navrhni plán a počkaj na moje potvrdenie ...
+
+(2) Zmena plánu: gold odpovede od organizátorov ešte nemáme ... Teraz urob len tú časť
+čistenia, ktorá od nich nezávisí. ...
+- Deduplikácia ... Pri duplikátoch s rôznymi odpoveďami nič nemaž, len ich označ ...
+- Otázky z FLARE-ES a Plutus nemaž. Pridaj im príznak (napr. "is_classification": true) ...
+- Odpovede v teste NEMEŇ ...
+
+(3) Šetri limity: celé dátové súbory nevypisuj do chatu ... Cieľ: mať pred 2. etapou tri
+finálne, čisté a zdokumentované sady – tréning, golden dev sadu a test so silver labelmi –
+a nič, čo sa dá opraviť, zbytočne nevyhodiť.
+## 1. Tréningové dáta – opraviť namiesto vyradiť
+a) arabic_accounting_train (40 riadkov ...): možnosti sú v zlom poradí (B, A, C, D) ...
+   Pridaj opravné pravidlo (napr. A1) ... Over aj na zdrojovom parquete ...
+b) ... Vyraď len tie, ktoré sú pokazené už v zdroji, a pri každom uveď dôvod.
+c) 2 skupiny "rovnaká otázka, iná odpoveď" ...: over v zdroji, ktorá odpoveď je správna ...
+## 2. Golden dev sada ... Spoj cez id (musí sedieť všetkých 338) ...
+   Ak nejakú [dev otázku] nájdeš v tréningu, vyraď ju z tréningu, nie z dev sady.
+## 3. Testovacia sada – odpovede nemeniť ... pridaj pole agreement_group ...
+## 4. Meranie presnosti silver labelov (len pripraviť, nespúšťať) ...
+   Ak nevieš, ako presne sme test označovali, opýtaj sa ma – nehádaj.
+
+(4) -> see J3.
+\end{Verbatim}
+  \item[Output and use.] Python scripts in \texttt{task1\_training\_baselines/data\_cleaning/};
+        clean training file (9{,}506 of 9{,}624 items), golden dev set (338 items).
+\end{description}
+
+% ------------------------------------------------------------
+\subsection*{J3 -- Accuracy of the silver labels (LLM as labeller)}
+\begin{description}
+  \item[Tool.] Claude Opus 5.5 on claude.ai, effort ``Medium'', web search off, no project, memory off;
+        each of 10 batches (338 dev questions) in a new chat. 3 December 2026.
+  \item[Purpose.] The test set has only silver labels (Stage~1: majority of three LLMs + manual resolution).
+        The original GPT/Gemini versions were no longer available, so we measured the accuracy of one of the
+        three original labellers against the official dev gold answers.
+  \item[Prompt.] Verbatim, header of every batch file:
+\begin{Verbatim}[fontsize=\footnotesize,breaklines=true]
+You are answering multiple-choice questions from financial exams.
+Each question below starts with a line "### id: <id>", followed by the question and its lettered options.
+Rules:
+- For every question choose exactly one option: the single best answer.
+- Answer every question, even if you are unsure. Do not skip any.
+- Do not explain your answers. Do not use web search or other tools.
+- Reply with ONLY one code block that contains one JSON object per line, ...
+{"id": "<id>", "answer": "<letter>"}
+\end{Verbatim}
+  \item[Request.] Slovak, excerpt of the message that produced the batches:
+\begin{Verbatim}[fontsize=\footnotesize,breaklines=true]
+Presný prompt nemáme zdokumentovaný. Navrhni jeden jednoduchý prompt, ktorý použijeme pre všetky
+tri modely rovnako (model dostane dávku otázok a vráti len id a písmeno odpovede). ...
+Priprav mi: dev sadu na označenie rozdelenú do dávok po cca 40 otázok (bez gold odpovedí) ...
+\end{Verbatim}
+        In the end only Claude Opus 5.5 was used, because the October versions of GPT and Gemini
+        were no longer selectable (team decision).
+  \item[Output and use.] 338/338 valid answers, collected with \texttt{silver\_dev\_eval.py collect};
+        accuracy 93.5\,\% (EN 94.3, ZH 88.7, AR 94.8, HI 95.0); reported in
+        \texttt{reports/silver\_dev\_accuracy.md}. Decision: test silver labels kept unchanged.
+\end{description}
+
+% ------------------------------------------------------------
+\subsection*{J4 -- Slovak dataset pipeline (NBS question bank)}
+\begin{description}
+  \item[Tool.] Claude Opus 5.5, separate chat (code), and the agent (J1) for running and checking it.
+  \item[Purpose.] Convert the official NBS question bank for the financial-intermediation exam
+        (version 2025-12-18, XML + PDF) into the Task~1 format; deduplicate; shuffle options; 80/20 split.
+  \item[Key prompts.] Slovak, excerpts:
+\begin{Verbatim}[fontsize=\footnotesize,breaklines=true]
+„... správna odpoveď je v PDF vyznačená TUČNÝM písmom ... PDF nečítaj celé do kontextu,
+spracuj ho skriptom (pdfplumber) ...“
+„Prepni pipeline na verziu 2025-12-18: primárny zdroj = XML ...; PDF len na kontrolu –
+spot_check nech porovná náhodné otázky z XML s PDF.“
+„80/20 z celej vyčistenej sady, stratifikovane podľa sektora, seed 42 ... Otázky s rovnakým
+textom a inými možnosťami musia byť vždy v rovnakom splite ... Over, že medzi train a test
+nie je prekryv textu otázok.“
+„Anotačné hárky = celý test split ... Train sa neanotuje.“
+\end{Verbatim}
+  \item[Output and use.] \texttt{slovak\_dataset/scripts/} (\texttt{parse\_xml.py}, \texttt{build\_dataset.py},
+        \texttt{spot\_check.py}, \texttt{agreement.py}, \dots), 1{,}325 questions, train 1{,}060 / test 265.
+\end{description}
+
+% ------------------------------------------------------------
+\subsection*{J5 -- Annotation support (no AI in the annotation itself)}
+\begin{description}
+  \item[Tool.] Claude Opus 5.5 (agent).
+  \item[Purpose.] Draft of the annotation guideline (\texttt{NAVOD\_ANOTACIE.md}) and a two-page cheat sheet;
+        Excel sheets with drop-down lists; explanations of the \emph{rules} to the annotator during annotation;
+        computation of Cohen's $\kappa$ (\texttt{agreement.py}) and the disagreement analysis.
+  \item[Key prompts.] Slovak, excerpts:
+\begin{Verbatim}[fontsize=\footnotesize,breaklines=true]
+„mohli by sme tieto pravidlá ... použiť ako spoločný odrazový mostík ... daj ich do jedného
+word dokumentu, ku každej kategórii ako a podľa čoho určovať podkategórie“
+ The model was prohibited from labeling the questions because
+annotation using an LLM does not meet the assignment requirements, and the Kappa coefficient must measure the agreement between two
+people))
+\end{Verbatim}
+  \item[Output and use.] Guideline, cheat sheet, spreadsheets, \texttt{reports/agreement.md},
+        \texttt{reports/agreement\_analysis.md}. When asked about specific questions during annotation, the
+        model only restated the general rule and did not suggest a label.
+\end{description}
+
+% ------------------------------------------------------------
+\subsection*{J6 -- Resolution of annotator disagreements}
+\begin{description}
+  \item[Tool.] Claude Opus 5.5 (agent). 4 December 2026.
+  \item[Purpose.] For each of the 253 field-level disagreements (185 questions) propose a final value with a
+        short justification based on the guideline and the agreed rules.
+  \item[Prompt.] ``...priprav teda ešte jeden excel subor so svojim návrhom, ktorý si my následne prejdeme a spolu (aj s tvojim návrhom vyhodnotíme nezhody)'' after agreeing that the model proposes and the
+        annotators decide.
+  \item[Output and use.] \texttt{riesenie\_nezhod.xlsx}: annotator A, annotator B, proposal, justification,
+        editable final value. 12 proposals chose a third value not given by either annotator; one rule was
+        new (taxation of financial products counts as financial regulation) and was flagged for confirmation.
+\end{description}
+
+% ------------------------------------------------------------
+% ------------------------------------------------------------
+\subsection*{J7 -- Public release and reproducibility of the Slovak dataset}
+\begin{description}
+  \item[Tool.] Claude Opus 5.5 (agent). 4 December 2026.
+  \item[Purpose.] Publish the Slovak dataset without the NBS question texts and make it fully
+        reproducible: text-free annotations and split (\texttt{make\_public.py}), download of the source
+        with SHA-256 check (\texttt{download\_source.py}), licences (\texttt{LICENSE.md}: MIT for code,
+        CC BY 4.0 for annotations and documentation), updated \texttt{DATASHEET.md} and \texttt{README.md},
+        removal of reports containing question texts from git.
+  \item[Key prompts.] Slovak, excerpts:
+\begin{Verbatim}[fontsize=\footnotesize,breaklines=true]
+„prejdeme aj tým posledným bodom bonusu,teda zverejnenie datasetu,chceme to mať  bez toho aby sme museli písať autorom (nakoľko naše emaily na ekonomickú fakultu nezožali teda veľký úspech)...môj návrh je že zverjeníme iba link na ich pdfka“
+„...okrem toho linku doplníme návody na zreprodukovanie a naše anotácie“
+„...vieš teda navrhnúť ako naše aktuálne súbory upraviť tak aby aby sme nezverejnili text žiadnej otázky ale zároveň to bolo stále jednoducho zreprodukovatelné a prehľadné? + nejako vyriešiť tú licenciu, ktorú k tomu potrebujeme...“
+\end{Verbatim}
+  \item[Output and use.] \texttt{public/annotations.csv} (labels of both annotators and final labels,
+        no question texts), \texttt{public/split.csv}, \texttt{public/reports/}, \texttt{LICENSE.md},
+        \texttt{scripts/download\_source.py}, \texttt{scripts/make\_public.py}; commits on the branch
+        \texttt{slovak-dataset}.
+\end{description}
+
+% ------------------------------------------------------------
+\subsection*{J8 -- This appendix}
+\begin{description}
+  \item[Tool.] Claude Opus 5.5 (agent; Overleaf edited through the browser extension Claude in Chrome
+        at the author's request). 4 December 2026.
+  \item[Purpose.] Draft of this appendix from the Stage~2 conversations: structure per use (tool, purpose,
+        prompts, output, human verification), selection of the relevant prompts, LaTeX formatting.
+  \item[Key prompts.] Slovak, excerpts:
+\begin{Verbatim}[fontsize=\footnotesize,breaklines=true]
+„Ešte potrebujeme urobiť prílohu kde zdokumentujeme použitie AI a LLM podľa kritérií zadania.....nižšie ti dám návrh dokumentu tak aby sa dal ľahko upravovať aj neskôr:
+1. Úvod (2–3 vety): aký nástroj/model som použil (Claude, Anthropic; ak nevieš presnú verziu, daj placeholder \textbf{[DOPLNIŤ verziu modelu]}), na čo celkovo a v akom období.
+2. Prehľadová tabuľka všetkých použití: číslo | účel (napr. návrh kódu, vysvetlenie pojmu, oprava chyby, formulácia textu) | časť zadania, ktorej sa týka.
+3. Pre každé podstatné použitie samostatná podsekcia:
+   - Nástroj: Aký nástroj a model bol zvolený na task
+   - Účel: čo som potreboval vyriešiť.
+   - Prompt: môj prompt doslovne. Ak je veľmi dlhý, skráť ho a vynechané miesta označ [...].
+   - Výstup: zhrnutie odpovede. Kód alebo text, ktorý sa reálne dostal do práce, uveď doslovne (dlhý výstup skráť s [...]).
+   - Overenie človekom: ako sa výstup skontroloval (napr. spustenie a otestovanie kódu a či sa prevzal bez zmeny, alebo saa upravil, zamietol. Ak to z konverzácie nevieš určiť, nič si nedomýšľaj a daj \textbf{[DOPLNIŤ]}.
+4. Triviálne správy („ďakujem“, „pokračuj“) vynechaj alebo zlúč s predchádzajúcim bodom.
+5. Buď presný a úprimný. Nič si nevymýšľaj a nič nezamlčuj. Príloha nesmie byť zavádzajúca.
+
+\end{Verbatim}
+  \item[Output and use.] This appendix. The prompts were read from the
+        chat itself and added as excerpts; links to conversations were deliberately not included.
+\end{description}
+
+% ------------------------------------------------------------
+\subsection*{L1 -- Design of the Stage~2 method and plan (agent)}
+\begin{description}
+  \item[Tool.] Claude Opus 5.5 in Claude Code (Code tab of the Claude desktop app) on the author's PC, with
+        shell and file access to the local repository; git and the GitHub CLI under the author's account
+        (push to feature branches, opening PRs; no merges, merging was done by the team on GitHub); the app's
+        built-in browser; the Google Drive connector; web search and web-fetch subagents. Three sessions,
+        3--6 December 2026, continued through handoff files written by the agent. The same tool is used in
+        L2--L7.
+  \item[Purpose.] Overview of the project state after Stage~1 and of the assignment; explanation of candidate
+        methods (teacher--student distillation and others); the plan of Stage~2 (phase~1: the Stage-1
+        baselines on the cleaned data, phase~2: a new method); choice of the teacher and student models.
+  \item[Key prompts.] Slovak, verbatim excerpts in chronological order (typos kept, omissions marked [...]):
+\begin{Verbatim}[fontsize=\footnotesize,breaklines=true]
+„zaciname etapu 2. prejdi si tento priecinok + git [...] a zadanie ktore mame (prikladam). [...] Co chcem od teba je skontroluj stav, git, zadanie a vsetko relevantne, [...] navrhni dalsie kroky na etapu 2 co najlepsie to ide nech mame co najviac bodov. hlavne si prezri vsetky tie data v akom su stave a navrhni ako ich pretriedit cistit a ako postupovat pri trenovani a testovani, lebo pravdepodobne budeme chciet navrhnut nové riešenie alebo podstatné a odôvodnené rozšírenie baseline..“
+„dobre a este pred vsetkym si rozoberieme teoriu, aku novu metodu alebo riesenie/ model navrhnujes nasadit na ten task?“
+„vysvetli mi podrobnejsie ucitel student medotu“
+„cas mame aj google collab plateny, vynechajme volanie API.. to je nuda skusme nejaka ta kombinacia Qwen3-32B alebo podobne velke otvorene modely + nejaka kombinacia ktora bude mat prinos a nebola pouzita.. [...]“
+„Myslím si že začneme od znova. A inak. Predstavoval som si to takto. Baselines a etapa 1. Hrubá čiara. Potom etapa 2 Úprava/rozsirenie datasetov, porovnanie baseline výsledky z etapy 1 s výsledkami baseline modelov s vylepšenými datasetmi. A následne naša nová implementovaná metóda na finmmeval.“
+„a nedohadovali sme sa na novsom modely qwen s tym ucitelom a studenotm a do toho pozicny bias“
+„proste navrhni dobru metodu v ramci diskusovanych uprav a metod na finalnu etapu 2, teda nejaky rozumny mix“
+„a bude to stale rovnaka spravna odpoved + nebude to overfitting?“  /  „tak urobime kompromis 2x“
+„este mi napis ci vyber modelov je v ramci moznosti (nechceme volat API a chceme tie najlepsie v ramci lokalnych modelov) je spravny a prinosny“  /  „len novy ucitel“
+„dobre, co sa tyka riesenia presiel si aj dokumenty k tej konkretnej sutazi, ze co pouzivali najlepsie timy a ako sa umiestnili?“  /  „Áno, doplň obe“
+\end{Verbatim}
+  \item[Output and use.] Explanations of the methods in the chat; the plan of Stage~2 in
+        \texttt{stage2/README.md} (phase~1 changes only the training data, phase~2 is the new method); the
+        method: rationale distillation from the teacher Qwen3.6-27B (vLLM) into the student
+        Qwen3-4B-Instruct-2507 (LoRA), with rejection sampling and a STaR-style hint for the teacher, shuffled
+        options, Chinese upsampled 2$\times$, the Slovak training split added, and the answer chosen by voting
+        over cyclic rotations of the options (against position bias). After the agent read the Task~1
+        overview paper and participants' papers (web search, web-fetch subagents), direct-answer twins were
+        added to the training data and the student was also evaluated by letter logits (runs Mp, Mp+deb).
+\end{description}
+
+% ------------------------------------------------------------
+\subsection*{L2 -- First attempt, abandoned (agent)}
+\begin{description}
+  \item[Tool.] As in L1; first session, 3--4 December 2026.
+  \item[Purpose.] Before the plan in L1 was settled: a \texttt{dev\_gold} evaluation mode in
+        \texttt{evaluate\_models.py}, the statistics script \texttt{compare\_runs.py} and a Colab notebook
+        (PR~\#8); then, working unattended overnight with the author's permission, a confidence-gated cascade
+        over Qwen3-32B together with a local re-evaluation of the Stage-1 baselines (PR~\#10). In the same
+        session the agent went through a quality checklist supplied by the author and checked the items
+        relevant to the assignment on the data.
+  \item[Key prompts.] Slovak, verbatim excerpts:
+\begin{Verbatim}[fontsize=\footnotesize,breaklines=true]
+„urob pull, presun gold do .gitignore, predikcie modelov su zdokumentovane ale ak chceme robit porovnavania tak mi mozes napisat colab skripty... [...]“
+„zatial robime vsetko lokalne, vies aj zacat vyhodnocovat ten model? teda treninig + test a vysledky? proste lokalne postupuj tak, ze chces splnit etapu 2 na 10/10 bodov. ja idem spat takze mas kludne volnu ruku na pracu, ak sa to bude dat vratit a nic nepushuj na main. [...]“
+„Takže celú noc si vlastne len spustil zas etapu 1 z ktorej už máme zdokumentovane výsledky?“
+„este tu mám nejaký zoznam čo by mal kontrolovať správnosť a pod., prejdi ho a premysli co sa dá aplikovať v rámci zadania čo je dôležité a skontroluj to, proste taký guideline Este prípadný na kontrolu. Nič necommituj nepushuj len to prejdi porozmýšľaj a zhodnot [...]“
+[followed by a checklist of 64 items in six groups: training and dataset, model testing, LLM security, evaluation metrics, deployment readiness, continuous monitoring]
+„Dobre pridaj to ako komentár k PR kolegovia sa na všetko pozri“
+\end{Verbatim}
+  \item[Output and use.] PRs~\#8 and \#10, both closed without merge; their results are not used in
+        Stage~2. Only \texttt{compare\_runs.py} (Wilson intervals, exact McNemar test, paired bootstrap),
+        revised after D.\ Keil's review of PR~\#8, was carried over to \texttt{stage2/compare\_runs.py} and
+        used in both phases. The checklist review was posted by the agent as a comment on PR~\#10 under the
+        author's account, at the author's request.
+\end{description}
+
+% ------------------------------------------------------------
+\subsection*{L3 -- Phase 1: Stage-1 baselines on the cleaned training data (agent)}
+\begin{description}
+  \item[Tool.] As in L1; second session, 4--5 December 2026. Colab was operated by the agent through the
+        app's built-in browser after the author had logged in; files were moved through the Google Drive
+        connector.
+  \item[Purpose.] A notebook that retrains the Stage-1 baselines (Qwen2.5-3B and Ministral-3-3B with the
+        organisers' LoRA recipe) on the cleaned training data from J2 and evaluates them on dev gold and the
+        silver test; an automatic check that the Stage-1 adapters reproduce the Stage-1 numbers; statistics
+        of the comparisons; runs on a Colab A100; results summary and PR~\#11.
+  \item[Key prompts.] Slovak, verbatim excerpts:
+\begin{Verbatim}[fontsize=\footnotesize,breaklines=true]
+„[...] A teraz co chceme je otestovat ocisteny dataset na tych nasich baselineoch povodnych (kody su v collabe snad atd..) cize si to rozdlemne do dvoch faz : najprv opat trening a test rovnakym stylom tych modelov z etapy 1. na collabe (mam pro) a potom etapa 2. ciste data+slovenske pre novu metodu opat na collabe a vysledky [...]“
+„tak potom ich ani netestujme na sk.. zbytocne. natrenujeme a testneme ich len na tych ocistenych“
+„preco sme do teraz netrenovali normalne ako predosle baseline ale zmenil si prostredie?“
+„dobre ale to malo byt hned, nie na dvakrat. aktualizuj si pamat ze ak chces nieco porovnavat s povodnymi vecami tak chces pouzit aj povodny setup“
+„dobre, tak urob opat trening tych cistych dat s vyhodnotenim. [...] kludne pouzi prehliadac cowork na spustenie google colab na A100 kedze mam PRO. ale nezabudni na rovnake kniznice a nastavenia aby sme to mali reprodukovatelne a mohli ferovo porovnavat.. [...]“
+„dobre, urob to vsetko znova s rovnakymi kniznicami nech to porovnanie mame spravne. potom v dokumentacii resp reporte a porovnaniach spomenieme ze sme baselines vyhodnotili nanovo kvoli casovemu rozdielu experimentov kedy sa zmenili kniznice co mohlo zapricinit mensi rozdiel.“
+„ako je mozne ze 2 rovnake behy na rovnakych datach rovnakych modeloch vysli inak?“
+„dobre, zahrnieme oba ale treba to pekne a rozumne vysvetlit a presne ze ktory beh v com spocival aby sa neplietli“
+\end{Verbatim}
+  \item[Output and use.] \texttt{stage2/notebooks/phase1\_baselines.ipynb},
+        \texttt{stage2/notebooks/phase1\_v2\_train\_lanes.sh}, \texttt{stage2/compare\_runs.py},
+        \texttt{stage2/results/phase1/} (summary, statistics, environment), the phase-1 part of
+        \texttt{stage2/README.md}; four runs (original Stage~1, clean-1, original-again, clean-2). Result:
+        phase~1 showed neither a gain nor a loss from cleaning; two trainings on the same data agreed on only
+        about 69\,\% of the answers, as much as clean vs original differ. PR~\#11, merged by D.\ Keil.
+\end{description}
+
+% ------------------------------------------------------------
+\subsection*{L4 -- Phase 2: code and runs of the teacher--student method (agent)}
+\begin{description}
+  \item[Tool.] As in L1; second and third session, 5 December 2026; Modal command-line client for the runs
+        on Modal.
+  \item[Purpose.] Code of the method in \texttt{stage2/method/} (\texttt{options.py}, \texttt{build\_train.py},
+        \texttt{teacher.py}, \texttt{cot.py}, \texttt{vllm\_eval.py}, \texttt{eval\_debias.py}), the notebook
+        \texttt{stage2/notebooks/phase2\_method.ipynb} and the runner \texttt{stage2/modal/phase2\_modal.py};
+        the runs: teacher generation on a Colab A100, then training and evaluation on a Modal A100 40\,GB
+        after the Colab runtime ended and the compute units ran low; results summary and PR~\#12.
+  \item[Key prompts.] Slovak, verbatim excerpts:
+\begin{Verbatim}[fontsize=\footnotesize,breaklines=true]
+„dobre, kaslime teraz na fazu porovnavania... to potom ja rucne nejak vytvorim zaver, podme na tu hlavnu vec a to novu metodu, trening a test. pripoj sa na collab A100 (ja dokupim vypoctove jednotky) a zacni to.“
+„Dobre už som hore, čiže len to poprepisuj, napíš mi čo jak v noci prebiehalo čo treba urobiť a ja už ručne spustim collab lebo som hore“
+„[...] slovenske data uz su predsa pripravene“  /  „nahram to na disk... netreba to zostavovat zbytocny cas“  /  „alebo resp, ako to funguje? bude vysledok TOTOZNY rovnaky ako tie co mam lokalne?“
+„a je tam automaticke ukladanie dat? v pripade padu colabu“
+„spotreba je cca 9 na hodinu, vieme to tak upravit aby to bezalo rovnako no zmestili by sme sa do tych 4och hodin?“  /  „ta zmena poradia to ovplyvni?“
+„mam este Modal 30$ to postaci? vieme sa presunut z jedneho prostredia na druhe?“
+„A100 nie je volna takze ak mame vacsiu cast (4hodiny treningu ulozenu) tak ideme prejst na modal, to bude asi najrychlejsie najefektivnejsie“
+\end{Verbatim}
+  \item[Output and use.] The method code, notebook and Modal runner listed above; the teacher writes its
+        results after every 1{,}000 rows and resumes from them (added after the first unattended Colab run was
+        lost); \texttt{stage2/results/phase2/phase2\_summary.md}; PR~\#12. The first reported numbers were later
+        corrected (L5).
+\end{description}
+
+% ------------------------------------------------------------
+\subsection*{L5 -- Fix of the evaluation error found in review, second seed (agent)}
+\begin{description}
+  \item[Tool.] As in L1; third session, 5--6 December 2026; Modal command-line client.
+  \item[Purpose.] Assess D.\ Keil's review of PR~\#12, fix the confirmed error, re-run what it affected and
+        add a second training seed as the reviewer suggested.
+  \item[Key prompts.] Slovak, verbatim excerpts:
+\begin{Verbatim}[fontsize=\footnotesize,breaklines=true]
+„kolega dal komentar na nove PR, prejdi to a ak to je validne tak to oprav, myslim ze to bude vyzadovat nejake extra behy“
+„14.59 ostalo ak to zvladne vsetko urob vsetko aj tak je noc a idem spat. ak to bude tak ze sa to ulozi ked dojdu prostriedky tiez dobre. [...]“
+\end{Verbatim}
+  \item[Output and use.] Fix in \texttt{stage2/method/cot.py} (commit \texttt{19af5b5}): the letter after
+        ``Answer:'' is a token with a leading space, so the fallback found no letter and option A won. The
+        distilled student M and the teacher were re-evaluated with the same adapters (dev gold: M with voting
+        79.0\,\% instead of 77.2\,\%, teacher with voting 89.6\,\% instead of 81.4\,\%; the baseline B1, which
+        reads the letter directly, was not affected: 71.6\,\% with averaging over rotations). Second seed (2027) for B1 and M: gain of distillation +5.9 points on dev gold and +11.9 on
+        the silver test (seed 2026: +7.4 and +12.2); \texttt{stage2/results/phase2/phase2\_seed2.md};
+        corrected conclusions in \texttt{stage2/README.md}. Another remark of the review (no learning-rate
+        warmup) was checked against the installed \texttt{transformers} version and did not hold (the warmup
+        is 3\,\% of the steps); the README explains this.
+\end{description}
+
+% ------------------------------------------------------------
+\subsection*{L6 -- Stage~2 README and report (agent)}
+\begin{description}
+  \item[Tool.] As in L1; third session, 6 December 2026.
+  \item[Purpose.] The Slovak description of Stage~2 in \texttt{stage2/README.md} (written along the way in
+        L3--L5) and the English report \texttt{stage2/report/stage2\_report.tex} with tables, confusion
+        matrices, figures and a reproducibility section.
+  \item[Key prompts.] Slovak, verbatim excerpts:
+\begin{Verbatim}[fontsize=\footnotesize,breaklines=true]
+„mozes zmazat modal volume, a pushni do PR aj dokumentaciu v latexe v AJ ako sme mali aj v etape 1. tabulky confusion matrixy vysledky atd atd... urob to kvalitne, pekne odovodnit nase kroky, atd. cas trenovania a podobne veci ktore nie su velmi relevantne asi netreba hlavne su vysledky porovnania. zaroven je dolezite aby to bolo cele replikovatele preto su doezite aj kniznice seedy postupy aj samotne kody. uplne idealne je ked niekto nahodny dostane dokumentaciu s gitom a je plne schopny replikovat totozne vysledky. etapu 1 dokumentaciu nechaj, urob tam dalsiu ze etapa 2“
+„pdf si urobim sam v overleafe/ neda sa to v ramci githubu skompilovat? nic nestahuj“
+\end{Verbatim}
+  \item[Output and use.] \texttt{stage2/report/stage2\_report.tex}, \texttt{references.bib},
+        \texttt{make\_figures.py} (figures and \texttt{analysis.json} computed from the per-question outputs),
+        \texttt{stage2/report/figures/}; vLLM pinned to 0.34.0 in the phase-2 notebook for reproducibility.
+        At the author's request, a reference to another team's system was removed from the report, the
+        README and the notebook.
+\end{description}
+
+% ------------------------------------------------------------
+\subsection*{L7 -- This part of the appendix (agent)}
+\begin{description}
+  \item[Tool.] As in L1; end of the third session and a fourth session, 6 December 2026.
+  \item[Purpose.] Collect all prompts of the Stage~2 sessions and draft the part L of this appendix in the
+        team's template.
+  \item[Key prompts.] Slovak, verbatim:
+\begin{Verbatim}[fontsize=\footnotesize,breaklines=true]
+„urob mi handoff , veci su zlucene ideme riesit ai usage, cize vsetky prompty co som daval v ramci FinMMEval Lab etapa 2 v tomto subore.. zacnem v novom priecinku“
+„nacitaj handoff a urob mi nejaky supis ai usage. kolegovia mi poslali nieco take ako sablonu: [template of this appendix] v podstate tam urob moj ai usage, kolegov nechaj a len mna ako keby vypln nejak a ja im to poslem spat asi“
+\end{Verbatim}
+  \item[Output and use.] A script extracted all 117 prompts of the three Stage~2 sessions verbatim and in
+        order from the local Claude Code transcripts; the agent selected the excerpts above and wrote L1--L7
+        and their rows in the overview table. Facts about PRs, reviewers and merges were taken from GitHub.
+\end{description}
+
+% ------------------------------------------------------------
+\subsection*{D1 -- First plan of Stage~2}
+\begin{description}
+  \item[Tool.] Claude Opus 5.5 on claude.ai, a separate chat; the assignment PDF was attached.
+        28 November 2026.
+  \item[Purpose.] Before Stage~2 started: which extensions of the baseline could earn full points, a first
+        one-week plan, and whether an own dataset is a valid contribution.
+  \item[Key prompts.] Slovak, verbatim:
+\begin{Verbatim}[fontsize=\footnotesize,breaklines=true]
+„tu je este raz pdf zadania, mame cca tyzden na to aby sme urobili druhu etapu, nevieme este hodnotenie z prvej ale asi nedopadla uplne idealne na 10 bodov, takze druhu etapu by sme pochopitelne chceli na 10 bodov, navrhni nejake mozne teda rozsirenia atd, co by sme mohli urobit a nejaky taky prvotny plan“
+„je validne vylepsenie urobit vlastny dataset?“
+\end{Verbatim}
+  \item[Output and use.] A list of candidate extensions (scoring the option letters, averaging over option
+        permutations as in PriDe, cleaned and balanced training data with shuffled options, retrieval few-shot),
+        an evaluation design (no tuning on the test, ablation table, McNemar test, bootstrap intervals, error
+        analysis by two annotators) and a one-week plan split among the three members. On the dataset question:
+        a dataset alone is not a contribution of Stage~2 unless it measurably improves a model; it is listed as
+        a bonus with strict conditions (two annotators, agreement, datasheet, licence); the same output cannot
+        count for both the basic and the bonus points.
+\end{description}
+
+% ------------------------------------------------------------
+\subsection*{D2 -- Technical check of the annotation file (no change of labels)}
+\begin{description}
+  \item[Tool.] Claude Opus 5.5 on claude.ai; D2--D4 are one chat with a sandboxed Linux workspace (Python, the
+        repository cloned read-only; no push rights, no access to GitHub comments). 4 December 2026.
+  \item[Purpose.] Before the two annotation files were merged: a technical check of the file of
+        annotator~B, \texttt{annotator\_B.xlsx} (265 test questions of the Slovak dataset), without the model
+        looking into or changing the labels.
+  \item[Key prompt.] Slovak, verbatim:
+\begin{Verbatim}[fontsize=\footnotesize,breaklines=true]
+„anotujeme slovensky dataset, sme dvaja anotatori a potom porovname, ja som annotator B, uz som vyplnil anotacie, takze ti poslem subor ci vsetko je z hladiska technickej stranky okej, nic nemen a nijak neovplyvnuj odpovede, maju byt len moje“
+\end{Verbatim}
+  \item[Output and use.] A script check of the workbook: 265 rows, unique and well-formed ids, no empty
+        annotation field, only the values allowed in the sheet \texttt{Pomocka}, no stray spaces or formulas,
+        notes present where the quality is not \texttt{ok}, the answer letter present among the options.
+        Result: no technical problem. The model did not comment on or evaluate any label.
+\end{description}
+
+% ------------------------------------------------------------
+\subsection*{D3 -- Licence of the NBS question bank}
+\begin{description}
+  \item[Tool.] As in D2, with web search. 4 December 2026.
+  \item[Purpose.] Whether the questions of the NBS exam (the source of the Slovak dataset) may be used and
+        published, given that the PDF is publicly available.
+  \item[Key prompt.] Slovak, verbatim:
+\begin{Verbatim}[fontsize=\footnotesize,breaklines=true]
+„este pre istotu, date ktore som anotoval su z NBS skusky, konkretne z tohto pdf, mozme to pouzit? je to verejne“
+\end{Verbatim}
+  \item[Output and use.] The PDF contains no licence; publication by the NBS is a legal duty, not a licence;
+        the Slovak Copyright Act (185/2015, \S\,5) does not exclude such material from protection; use within
+        the course (annotation, training, evaluation, a few examples in the report) is likely covered by the
+        exceptions for teaching and research (\S\,44, \S\,51b); publishing the question texts needs the consent
+        of the NBS. Suggested alternative: publish only scripts, ids, annotations and the datasheet. The answer
+        stated explicitly that it is not legal advice.
+\end{description}
+
+% ------------------------------------------------------------
+\subsection*{D4 -- Reviews of pull requests \#8, \#10, \#11 and \#12}
+\begin{description}
+  \item[Tool.] As in D2. The model fetched the pull-request branches with git, read the code, recomputed the
+        statistics from the committed JSON files with \texttt{scipy}, tested the merges locally and, for PR~\#10,
+        tested the KV-cache scoring on a small randomly initialised Qwen2 model. 3--6 December 2026.
+  \item[Purpose.] Review of the pull requests of L.\ Švihura before merge, comments that D.\ Keil could paste
+        on GitHub, and the merge order. These are the reviews of D.\ Keil referred to in part~L; there,
+        ``the agent'' is the Claude Code agent of L.\ Švihura, so the findings of these reviews were made
+        independently of that agent, by D.\ Keil with Claude Opus 5.5 in his own chat.
+  \item[Key prompts.] Slovak, verbatim (the other review requests had the same form, e.g.\
+        ``skontroluj lukasov pull request'', ``pozri pull requesty este raz, povedz co mergnut a v akom poradi''):
+\begin{Verbatim}[fontsize=\footnotesize,breaklines=true]
+„lukas dal na git dalsi PR, pozri ho a povedz co zlucit“
+„daj mi komentar na to tak aby som to mohol prekopirovat, nejaky taky nie prilis dlhy ale vystizny“
+\end{Verbatim}
+  \item[Output and use.] Review findings, posted by D.\ Keil as PR comments written by the model:
+        \begin{itemize}
+          \item PR~\#8: \texttt{compare\_runs.py} silently dropped one of two runs with the same file name; the
+                dev-gold loader duplicated \texttt{build\_dev\_gold.py}. Both were fixed in the next version.
+          \item PR~\#10: the re-evaluated Stage-1 Qwen adapter gave 42.4\,\% on the silver test instead of
+                57.3\,\%, also in English, where the prompt had not changed; the KV-cache scoring was tested and
+                found correct, so the int8 CPU run was the suspected cause. Further: result files with gold
+                answers not in \texttt{.gitignore}, resume without checking the run metadata.
+          \item PR~\#11: all McNemar tests and differences recomputed (consistent); a control run on the original
+                data in the same environment was requested, because data, GPU and library versions changed at
+                once. The run was added before merge (``original-again'').
+          \item PR~\#12: all 12, later 16, comparisons recomputed (consistent); the error in the fallback letter
+                reading was found from the suspicious share of answer A of the teacher; a second training seed
+                was suggested. Comment excerpt:
+\begin{Verbatim}[fontsize=\footnotesize,breaklines=true]
+Záložné čítanie písmena vracia takmer vždy „A“. `cot.py`, `letter_logprobs` hľadá v top-20 tokenoch písmená bez medzery (`encode("A")`). V záložnom čítaní (`vllm_eval.py --mode cot`) sa pripojí `"\n\nAnswer:"` a model pokračuje tokenom s medzerou („ B“). Žiadne písmeno v top-20 nie je, všetky dostanú -50 a `max` vyberie index 0, teda „A“.
+\end{Verbatim}
+                One remark of this review was wrong: the warm-up of 0 steps was taken over from the first version
+                of the README of PR~\#12 and did not hold (L5).
+          \item Merge order \#9 $\rightarrow$ \#11 $\rightarrow$ \#12, checked by local test merges; after the merge
+                the content of \texttt{main} was compared with the tested merge (identical).
+        \end{itemize}
+\end{description}
