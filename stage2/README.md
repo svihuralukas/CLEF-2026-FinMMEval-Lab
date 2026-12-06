@@ -300,6 +300,19 @@ Po review PR #12 sa písmená a destil-riešenie natrénovali ešte raz so seedo
 2. Alebo na Modale: nahrať tie isté vstupy na volume `clef-stage2` a spustiť `modal run --detach stage2/modal/phase2_modal.py --commit <commit>`.
 3. Do repa ide iba `phase2_summary.md`, `phase2_seed2.md`, `stats/` a `env/`. Priečinky `eval/` a `texts/` (odpovede po otázkach s gold odpoveďami dev sady) a cache učiteľa zostávajú mimo repa; adaptéry sú v `task1_training_baselines/artifacts/phase2_modal/` (git ich ignoruje).
 
+## Správa etapy 2 (LaTeX)
+
+Správa v angličtine je v `report/`: `stage2_report.tex`, `references.bib` a obrázky v `report/figures/` (pdfLaTeX + BibTeX, napr. Overleaf). Obrázky a súhrnné analýzy (`report/analysis.json`: confusion matrice, zhoda hlasov cez otočenia, riešenia bez „Answer: X“) vytvorí z výstupov fázy 2 po otázkach:
+
+```bash
+python stage2/report/make_figures.py --phase2 <priečinok phase2 s eval/ a texts/> \
+    --dev-gold task1_training_baselines/gold/dev_gold.jsonl \
+    --silver task1_training_baselines/test_data_public/task1_final_test_public_data_label_by_LLMs.jsonl \
+    --fig-dir stage2/report/figures --out stage2/report/analysis.json
+```
+
+Notebook fázy 2 inštaluje odteraz `vllm==0.34.0`, teda verziu, ktorá sa v behu 2026-12-05 nainštalovala z `vllm>=0.19`; celé prostredie vLLM je v `results/phase2/env/pip_freeze_vllm.txt`.
+
 ## Git
 
 - Vetva `stage2-baselines` (z `main`).
