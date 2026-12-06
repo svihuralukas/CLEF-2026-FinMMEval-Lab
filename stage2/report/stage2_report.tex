@@ -1,0 +1,810 @@
+% Project report, stage 2. Compile with pdfLaTeX + BibTeX (e.g. Overleaf: upload this folder, main file stage2_report.tex).
+\documentclass[11pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\usepackage[margin=2.7cm]{geometry}
+
+\setlist{itemsep=2pt,topsep=4pt}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\pp}{\,pp}
+\newcommand{\linkneeded}{\textcolor{red}{[link to be added]}}
+
+\title{Project Report: FinMMEval 2026, Task 1\\Financial Exam Question Answering\\[4pt]\large Stage 2: Own Method and Evaluation}
+\author{Lukáš Švihura, Ján Hrbál, Dominik Keil}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+In stage~1 we reproduced the official LoRA baselines of FinMMEval 2026 Task~1 (multilingual multiple-choice
+questions from finance and accounting exams); on our silver-labelled final-test set they reached 57.3\,\%
+(Qwen2.5-3B) and 62.4\,\% (Ministral-3-3B). Stage~2 has two phases. Phase~1 retrains the baselines on a cleaned
+training set and changes nothing else. One training run per data set turns out not to be enough to measure the
+effect of cleaning, because two runs of the same configuration differ by up to 9 points. Phase~2 is our own
+method: a 27B open teacher (Qwen3.6-27B) writes step-by-step solutions for the training questions, a 4B student
+(Qwen3-4B-Instruct-2507) is fine-tuned with LoRA on them, and at test time the student solves the question once for
+every cyclic rotation of the options and the answers are combined by majority vote. Against a control model with
+the same base model, data and training but trained only on answer letters, the method improves accuracy on the
+official development answers from 71.6\,\% to 79.0\,\% ($+7.4$\pp, McNemar $p=0.005$) and on the silver-labelled
+final test from 67.1\,\% to 79.4\,\% ($+12.2$\pp, $p<0.001$). A second training seed confirms the result
+($+5.9$ and $+11.9$\pp). The same holds on our own Slovak dataset ($+7.7$\pp). The gain comes from solving the
+question at answer time, not from training on solutions alone. All code, notebooks, library versions, seeds and
+aggregate results are in our repository~\cite{ourrepo}.
+\end{abstract}
+
+\section{Introduction}
+
+FinMMEval is a lab at CLEF 2026 that evaluates financial AI systems across languages and modalities
+\cite{xie2026overview,finmmeval2026site}. In Task~1 a system receives a multiple-choice question from a finance
+or accounting exam in English, Chinese, Arabic or Hindi and returns the letter of the correct option; the metric is
+accuracy \cite{xie2026task1}. Our stage-1 report \cite{stage1report} describes the task, the data, the official
+baselines and our evaluation sets.
+
+\paragraph{Summary of stage 1.} The official baselines fine-tune a 3B model with LoRA \cite{hu2021lora} to output
+only the answer letter. We trained both official baselines, Qwen2.5-3B-Instruct \cite{qwen25} and
+Ministral-3-3B-Instruct \cite{ministral3}, with the official script and evaluated them on 800 final-test questions
+whose answers we labelled with three large language models (silver labels). They reached 57.3\,\% and 62.4\,\%,
+with Chinese as the weakest language. The best participant systems reached 91--97.5\,\% with large proprietary
+models \cite{xie2026task1}.
+
+\paragraph{Goals of stage 2.} The project assignment asks for an own contribution, a correct and fair evaluation
+against the baseline, and reproducibility. We therefore split stage~2 into two phases, each changing one thing:
+\begin{enumerate}
+  \item \textbf{Phase 1, cleaned data:} does the stage-1 baseline improve if only its training set is replaced by a
+  cleaned version? Models, code, hyperparameters, prompts and evaluation stay exactly as in stage~1.
+  \item \textbf{Phase 2, own method:} can a small model learn to solve the questions step by step from a large open
+  teacher (rationale distillation), and does answering every question in several option orders remove position
+  bias? The method is compared against a control model that differs \emph{only} in the training target.
+\end{enumerate}
+All conclusions are drawn from paired comparisons on the same questions, with confidence intervals and
+significance tests (Section~\ref{sec:metrics}).
+
+\section{Data}
+\label{sec:data}
+
+\subsection{Training data}
+
+\begin{table}[t]
+\centering\small
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llrl}
+\toprule
+Name & Content & Rows & Used in \\
+\midrule
+T0 & official training file from stage~1 (\code{prepare\_public\_task1\_data.py}) & 9{,}624 & stage 1, phase 1 \\
+T1 & T0 after structural cleaning (\code{data\_cleaning/clean\_train.py}) & 9{,}506 & phase 1, phase 2 \\
+SK train & our Slovak NBS dataset, training split & 1{,}060 & phase 2 \\
+Method file & T1 + SK train, options shuffled, Chinese $2\times$ (\code{build\_train.py}) & 10{,}701 & phase 2 \\
+\bottomrule
+\end{tabular}}
+\caption{Training sets. T0 and T1 have a fixed 95/5 train/validation split, and the method file keeps the
+validation rows of T1; they are only used for the validation loss during training, never for model selection.}
+\label{tab:train}
+\end{table}
+
+\paragraph{Cleaning (T1).} The stage-1 data inspection found parsing artifacts, duplicate identifiers and
+duplicate questions in the official training file \cite{stage1report}. The cleaning script repairs the format of
+285 rows (leftover ``Answer:'' text inside options, Arabic options repeated in the question, options in the wrong
+order, merged options), removes 48 questions whose correct option text is identical to another option (the answer
+is ambiguous) and 70 duplicates, and checks that no development or test question appears in the training data
+(0 cases). Every change is listed in \code{artifacts/cleaned/train\_changes.csv} and the repairs were verified
+against the source files of the Hugging Face datasets. Running the script twice gives a byte-identical file
+(SHA-256 \code{381730c6\ldots}), with 9{,}031 training and 475 validation rows.
+
+About one third of the English and Hindi BhashaBench questions belong to the domains \emph{Problem Solving},
+\emph{Language \& Communication} and \emph{General Knowledge}. We keep them: bank and finance exams test these
+skills too, and removing them would change the data in a second way that phase~1 could not separate from cleaning.
+
+\paragraph{Slovak dataset.} As an additional, own data set we built Slovak multiple-choice questions from the
+official question bank of the professional exam in financial intermediation published by the National Bank of
+Slovakia (NBS, version valid from 2025-12-18) \cite{nbs2025}. The pipeline is in the branch
+\code{slovak-dataset} of our repository and documented there (datasheet, annotation guide, agreement report).
+In short: the XML source gives 1{,}334 questions with one correct and four wrong options; after removing 9
+duplicates 1{,}325 remain. In the source the correct option is always first, so the options are shuffled with a
+seed derived from (42, question id), which gives a uniform answer distribution (A 264, B 245, C 291, D 250, E 275,
+$\chi^2$ test $p=0.26$). The split is 80/20, stratified by exam sector, with related questions always in the same
+split: 1{,}060 training and 265 test questions, with no shared question text. Two annotators labelled every test
+question independently (question type, difficulty, dependence on Slovak law, quality); 56 test questions on
+general law are removed in the variant \emph{fin\_only} (209 questions), which is our main Slovak test set. The
+NBS licence allows study use only, so question texts are not published; the scripts download the source,
+verify its SHA-256 and rebuild the identical data set.
+
+\subsection{Evaluation data}
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{lrlll}
+\toprule
+Set & Questions & Labels & Role & Phases \\
+\midrule
+Dev gold & 338 & official answers from the organizers & \textbf{main} & 1, 2 \\
+Silver test & 800 & three LLMs + manual resolution (stage 1) & comparison with stage 1 & 1, 2 \\
+SK fin\_only & 209 & NBS answer key & main Slovak set & 2 \\
+SK test & 265 & NBS answer key & supplementary & 2 \\
+\bottomrule
+\end{tabular}
+\caption{Evaluation sets. Dev gold has 97 Arabic, 71 Chinese, 70 English and 100 Hindi questions; the silver
+test has 200 questions per language. None of these sets is used for training or for choosing a checkpoint.}
+\label{tab:eval}
+\end{table}
+
+After stage~1 the organizers sent us the official answers of the development set for this academic project. The
+resulting \emph{dev gold} set (Table~\ref{tab:eval}) has official labels and is therefore our main evaluation
+set. It uses the same prompt template as the training data (\code{data\_cleaning/build\_dev\_gold.py}). The silver
+test from stage~1 is kept so that the numbers can be compared with stage~1; its labels come from language models,
+and on the development questions, where both are available, the silver labelling procedure agreed with the
+official answers on about 93\,\% of the questions. When the two sets disagree, dev gold takes precedence. The
+official answers may not be published, so the dev gold file and all per-question outputs stay out of the public
+repository; only aggregate numbers are committed.
+
+\section{Evaluation methodology}
+\label{sec:metrics}
+
+The main metric is accuracy, reported overall, per language and as the macro average over the four languages.
+For every accuracy we give a 95\,\% Wilson interval \cite{wilson1927}. Because all systems answer the same
+questions, comparisons are paired: we report the difference in accuracy with a 95\,\% paired bootstrap interval
+\cite{efron1993bootstrap} (questions resampled with replacement) and the exact two-sided McNemar test
+\cite{mcnemar1947} on the discordant questions (one system right, the other wrong). All statistics are computed by
+\code{stage2/compare\_runs.py}. With $n=338$ differences below about 5 points are rarely significant, and per-language groups (70--100
+questions) only show large differences; we state this wherever a
+per-language difference is discussed. Every prediction is a valid option letter: letter-based systems take the
+most likely letter, and solution-based systems have a fallback (Section~\ref{sec:inference}).
+
+\section{Phase 1: cleaned training data}
+\label{sec:phase1}
+
+\subsection{Setup}
+
+Phase~1 asks whether cleaning the training data helps the stage-1 baselines. The comparison must differ only in
+the training data. The stage-1 notebook installed libraries without fixed versions, and these had changed since,
+so comparing a new model trained on T1 with the stage-1 adapters would mix two changes (data and environment). We
+therefore retrained both training sets in the same run and environment:
+
+\begin{itemize}
+  \item \textbf{original-retrained} (E0$'$): T0, trained again in the phase-1 environment;
+  \item \textbf{clean} (E1): T1, same run, same environment;
+  \item \textbf{stage-1} (E0): the stage-1 adapters, evaluated only;
+  \item \textbf{clean, first run} (E1 v1): T1 trained in an earlier run with the same code, seed and library
+  versions, used to measure run-to-run variance.
+\end{itemize}
+
+Training uses the stage-1 script \code{train\_qwen\_lora.py} unchanged with its defaults (LoRA rank 16,
+$\alpha=32$, dropout 0.05, learning rate $2\cdot10^{-4}$ with cosine schedule, 2 epochs, batch $2\times8$, maximum
+1{,}024 tokens, seed 2026, final adapter). Qwen was trained without bf16 (\code{--no-bf16}) and Ministral with bf16, as in the stage-1 notebook.
+Evaluation uses the stage-1 script \code{evaluate\_models.py} unchanged. Both runs used Google Colab with
+A100 GPUs (40\,GB for E1 v1, 80\,GB for E0$'$ and E1) and identical pinned library versions (Table~\ref{tab:env}).
+As an environment check, the stage-1 adapters were evaluated again in each run and gave the same number of correct
+silver-test answers in both runs (Qwen 458/800, Ministral 497/800).
+
+\subsection{Results}
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{llrrrl}
+\toprule
+Set & Model & E0$'$ (T0) & E1 (T1) & $\Delta$ [95\,\% CI] & $p$ \\
+\midrule
+\multirow{2}{*}{Dev gold (338)} & Qwen2.5-3B & 61.2 & 49.4 & $-11.8$ [$-17.2$, $-6.5$] & $<0.001$ \\
+ & Ministral-3-3B & 61.5 & 57.4 & $-4.1$ [$-9.2$, $+1.2$] & 0.146 \\
+\multirow{2}{*}{Silver test (800)} & Qwen2.5-3B & 53.6 & 51.0 & $-2.6$ [$-5.9$, $+0.6$] & 0.130 \\
+ & Ministral-3-3B & 59.8 & 60.9 & $+1.1$ [$-2.0$, $+4.2$] & 0.534 \\
+\bottomrule
+\end{tabular}
+\caption{Phase 1: effect of cleaning. Accuracy in \%, $\Delta$ = E1 $-$ E0$'$ in points with paired bootstrap
+interval, $p$ = exact McNemar test.}
+\label{tab:phase1}
+\end{table}
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{llrrrr}
+\toprule
+Set & Model & Same answer & E1 v1 & E1 & Difference \\
+\midrule
+\multirow{2}{*}{Dev gold} & Qwen2.5-3B & 68.9\,\% & 58.3 & 49.4 & $-8.9$ \\
+ & Ministral-3-3B & 69.2\,\% & 58.6 & 57.4 & $-1.2$ \\
+\multirow{2}{*}{Silver test} & Qwen2.5-3B & 69.0\,\% & 59.5 & 51.0 & $-8.5$ \\
+ & Ministral-3-3B & 69.0\,\% & 57.5 & 60.9 & $+3.4$ \\
+\bottomrule
+\end{tabular}
+\caption{Phase 1: two trainings of the same configuration (same data, code, seed and library versions). ``Same
+answer'' is the share of questions on which the two models give the same letter.}
+\label{tab:repro1}
+\end{table}
+
+Table~\ref{tab:phase1} shows the effect of cleaning. The only large change is the drop of Qwen on dev gold, and it
+comes entirely from Hindi: the clean Qwen model answers ``A'' to 195 of 200 Hindi silver-test questions and to 98
+of 100 Hindi dev questions (accuracy 17.5\,\% and 15\,\%, below chance). The data do not explain this: the
+training loss is normal (about 0.32 at the end, no NaN), the answer letters in the Hindi part of T1 are balanced
+(A 959, B 1{,}041, C 1{,}003, D 970), and the first clean Qwen run, trained on the same file, reaches 53.5\,\% on
+Hindi. The collapse is therefore an unstable training run, not an effect of the data.
+
+Table~\ref{tab:repro1} explains why phase~1 cannot answer its question. Two trainings with the same data, code,
+seed and library versions agree on only about 69\,\% of the answers, and their accuracy differs by up to
+9~points. GPU training is not deterministic: the seed fixes the LoRA initialisation, data order and dropout, but
+not the order of floating-point additions in parallel kernels, and small numerical differences grow during
+training (the two runs also used different A100 variants). Depending on which of the two clean runs is used, the
+effect of cleaning on the silver test changes sign for both models (Qwen $+5.9$ or $-2.6$, Ministral $-2.3$ or
+$+1.1$). Evaluation, in contrast, is repeatable: the same adapter gives the same answers in every run.
+
+\paragraph{Conclusion of phase 1.} Phase~1 shows neither that cleaning helps nor that it hurts; a reliable answer
+would require several training seeds per training set. We keep T1 for phase~2 because its repairs are correct
+(format errors, ambiguous answers, duplicates), not because of a measured gain. The more important finding for
+phase~2 is methodological: a difference of a few points between one baseline run and one method run is not
+evidence. Phase~2 therefore uses a control model trained in the same run and repeats the main comparison with a
+second seed.
+
+\section{Phase 2: rationale distillation with option-rotation voting}
+\label{sec:method}
+
+\subsection{Motivation}
+
+The stage-1 baselines learn to output a single letter. A 3B model trained this way has to map the question to the
+answer in one step, although many exam questions need a calculation or several reasoning steps; the stage-1
+task requires finance vocabulary, calculations and an understanding of concepts \cite{stage1report}. The best systems in
+the task use large proprietary models with chain-of-thought prompting, self-consistency or verification
+\cite{xie2026task1}. Large models can solve the questions step by step \cite{wei2022cot}, but they are expensive to
+run. Rationale distillation transfers this ability to a small model: a large teacher writes solutions for the
+training questions and the small student is fine-tuned to produce them \cite{ho2023reasoning,hsieh2023distilling};
+this extends classic knowledge distillation \cite{hinton2015distilling} from output probabilities to written
+reasoning. Our method combines this with two ideas aimed at known weaknesses of the baseline:
+\begin{itemize}
+  \item \textbf{Position bias.} Language models prefer certain option positions in multiple-choice questions
+  \cite{zheng2024pride,pezeshkpour2024order}, and the training data are unevenly distributed (e.g.\ only 6 of
+  135 Chinese training answers are D). We shuffle the options in training and, at test time, answer every
+  question in all cyclic rotations of its options and vote; a position preference then affects every option
+  equally. Voting over several solutions is the self-consistency idea \cite{wang2023selfconsistency}; here the
+  solutions differ in the option order instead of the sampling temperature, so decoding can stay greedy and
+  deterministic.
+  \item \textbf{Weak Chinese.} Chinese is the weakest language in stage~1 and has only 135 training questions in
+  T1. We include every Chinese question twice, each copy with a different option order. Two copies are a
+  compromise between more Chinese signal and overfitting to a small set.
+\end{itemize}
+
+\subsection{Method}
+
+\begin{figure}[t]
+\centering\small
+\fbox{\begin{minipage}{0.94\linewidth}
+\begin{tabbing}
+\hspace{1.2em}\=\hspace{1.2em}\=\kill
+\textbf{1. Training data} (\code{build\_train.py}): T1 + SK train $\rightarrow$ shuffle options (seed 2026), Chinese $2\times$ $\rightarrow$ 10{,}701 rows\\
+\textbf{2. Teacher} (\code{teacher.py}, Qwen3.6-27B-AWQ in vLLM), for every row:\\
+\> 2 samples (temperature 0.7, $\leq$ 1{,}024 tokens); keep the first one ending with the correct letter\\
+\> otherwise 1 try with the correct letter as a hint (STaR); otherwise drop the row\\
+\> $\rightarrow$ 8{,}569 solutions (7{,}140 own, 1{,}429 with hint), 2{,}132 dropped\\
+\textbf{3. Student} (\code{train\_qwen\_lora.py} from stage 1, unchanged): Qwen3-4B-Instruct-2507 + LoRA on\\
+\> every solution ending ``Answer: X'' \emph{and} its direct-answer twin (original prompt $\rightarrow$ ``X'')\\
+\textbf{4. Answer} (\code{vllm\_eval.py}): for each cyclic rotation of the options, greedy solution $\rightarrow$\\
+\> letter of the last ``Answer: X'' $\rightarrow$ mapped back to the original option $\rightarrow$ majority vote
+\end{tabbing}
+\end{minipage}}
+\caption{The phase-2 pipeline. Code in \code{stage2/method/}, notebook \code{stage2/notebooks/phase2\_method.ipynb}.}
+\label{fig:pipeline}
+\end{figure}
+
+Figure~\ref{fig:pipeline} summarises the pipeline.
+
+\paragraph{Training data.} \code{build\_train.py} takes T1 and the Slovak training split, gives every training
+question a random option order (the answer letter is remapped) and adds a second copy of every Chinese question
+with another order. Questions whose options refer to other options (``all of the above'', ``A and B'') keep their
+order (131 questions). After shuffling, the answer letters are close to uniform in every language. The validation
+rows of T1 are kept unchanged.
+
+\paragraph{Teacher.} The teacher is Qwen3.6-27B, a recent dense open model of the Qwen3 family \cite{qwen3}, in
+its 4-bit AWQ version \cite{lin2024awq,qwen36_awq}: the official FP8 version leaves no memory for the KV cache on
+a 40\,GB A100, the GPU we used. It runs in vLLM \cite{kwon2023vllm} with thinking mode switched off. The prompt
+keeps the question and options of the task prompt and replaces the instruction by a request to solve the question
+step by step (identify the concept, carry out every calculation, check the options) and to end with
+``Answer: X''; the teacher is also asked to write in English and to keep the solution under about 250 words.
+For every training question the teacher writes two solutions (temperature 0.7, at most 1{,}024 tokens), and the
+first one whose final letter is correct is kept (rejection sampling). If neither is correct, the teacher gets one
+more try with the correct letter as a hint and is asked to reason towards it without mentioning the hint
+(rationalisation, as in STaR \cite{zelikman2022star}). If this fails as well, the question is dropped. The
+teacher only sees training questions; development and test sets are never shown to it.
+
+\paragraph{Student.} The student is Qwen3-4B-Instruct-2507 \cite{qwen3_4b_2507}, the non-thinking instruction
+version of the 4B Qwen3 model. It shares the tokenizer with the teacher, fits LoRA training on one A100, and is
+close in size to the official 3B baselines. The training target is the teacher's solution ending with
+``Answer: X''. Every solution is accompanied by a \emph{twin}: the original task prompt with the answer letter as
+the target. The twins keep the ability to answer directly and let us evaluate the
+same adapter without solutions (run Mp below). The stage-1 training script is used unchanged; only its
+command-line arguments differ (Table~\ref{tab:hparams}).
+
+\subsection{Inference}
+\label{sec:inference}
+
+The student receives the same step-by-step prompt as the teacher (without the length note) and decodes greedily
+with at most 1{,}024 new tokens. The answer is the letter of the last ``Answer: X'' in the solution. If the
+solution has no such line or is cut off by the token limit, ``Answer:'' is appended and the most likely next
+option letter is taken, so every question gets a valid answer. For voting, the question is answered once for
+every cyclic rotation of its options (A~B~C~D, B~C~D~A, \ldots), each answer is mapped back to the original option,
+and the option with most votes wins; a tie is broken by the answer in the original order. Questions whose options
+refer to each other are answered only in the original order (none in dev gold, 5 in the silver test).
+
+For runs that answer with a letter instead of a solution, the analogous step is to average the option
+log-probabilities over the rotations and take the best option (\code{eval\_debias.py} and \code{vllm\_eval.py},
+mode \code{letters}), the permutation-averaging idea of PriDe \cite{zheng2024pride}. In the rotation-0 prompt this
+gives exactly the stage-1 prediction.
+
+\subsection{Runs and comparisons}
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{lllll}
+\toprule
+Run & Model & Training data & Answer & \\
+\midrule
+E0 & Qwen2.5-3B, stage-1 adapter & T0, letters & letter logits & baseline \\
+B1 & Qwen3-4B-Instruct-2507 & method file, letters & letter logits & control \\
+Mp & adapter of M & --- & letter logits & ablation \\
+M & Qwen3-4B-Instruct-2507 & teacher solutions + twins & solution & \textbf{method} \\
+T & Qwen3.6-27B-AWQ, no training & --- & solution & upper reference \\
+\bottomrule
+\end{tabular}
+\caption{Phase-2 runs. Each run is also evaluated with rotations (``+rot.'': averaged letter log-probabilities for
+E0, B1, Mp; majority vote of solutions for M and T). The final system is M+vote. The teacher is evaluated on dev
+gold only.}
+\label{tab:runs}
+\end{table}
+
+Table~\ref{tab:runs} lists the runs. The key design choice is the control run \textbf{B1}: the same base model as
+the method, trained with the same script, hyperparameters and seed on the same 10{,}701 questions (with the same
+shuffled options and Chinese copies), but on answer letters. The comparisons are:
+\begin{itemize}
+  \item \textbf{M+vote vs B1+rot.} (main result): the effect of distillation and solving at answer time, with
+  everything else equal;
+  \item \textbf{Mp+rot. vs B1+rot.}: does training on solutions improve the model even when it answers directly?
+  \item \textbf{M+vote vs Mp+rot.}: the same adapter, solving versus answering directly;
+  \item \textbf{B1+rot. vs E0}: the newer base model, the data changes and rotations together (not a comparison of
+  one change; reported for context);
+  \item \textbf{M+vote vs E0}: the total improvement over the stage-1 baseline.
+\end{itemize}
+Conclusions about the method are drawn on the four task languages (dev gold first, silver test second). The Slovak
+results are reported separately, because Slovak is part of the method's training data but not of the task.
+
+\subsection{Experimental setup}
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{p{3.2cm}p{4.0cm}p{7.0cm}}
+\toprule
+Setting & B1 (letters) & M (solutions + twins) \\
+\midrule
+Base model & \multicolumn{2}{p{11.2cm}}{Qwen/Qwen3-4B-Instruct-2507} \\
+Training rows (train / validation) & 10{,}226 / 475 & 16{,}400 / 738 (8{,}200 / 369 solutions, each with twin) \\
+LoRA & \multicolumn{2}{p{11.2cm}}{rank 16, $\alpha=32$, dropout 0.05, all attention and MLP projections} \\
+Optimisation & \multicolumn{2}{p{11.2cm}}{AdamW, learning rate $2\cdot10^{-4}$, cosine schedule, warm-up 3\,\%, 2 epochs, bf16} \\
+Batch & \multicolumn{2}{p{11.2cm}}{$4\times4$ (effective 16); validation loss every 500 steps (information only)} \\
+Maximum length & 1{,}024 tokens & 2{,}048 tokens (solutions are longer) \\
+Steps & 1{,}280 & 2{,}050 \\
+Seeds & \multicolumn{2}{p{11.2cm}}{2026 (main run), 2027 (second run); final adapter, no checkpoint selection} \\
+\midrule
+Teacher generation & \multicolumn{2}{p{11.2cm}}{2 samples, temperature 0.7, top-$p$ 1, $\leq$ 1{,}024 tokens, seed 2026; STaR retry; max.\ context 6{,}144} \\
+Student / teacher inference & \multicolumn{2}{p{11.2cm}}{greedy, $\leq$ 1{,}024 new tokens, max.\ context 4{,}096, seed 2026, all cyclic rotations} \\
+\bottomrule
+\end{tabular}
+\caption{Phase-2 hyperparameters. Compared with the stage-1 defaults only the batch layout ($4\times4$ instead of
+$2\times8$, same effective batch), the validation interval and, for M, the maximum length differ; B1 and M share
+all settings except the maximum length. The stage-1 script passes its warm-up ratio (0.03) as
+\code{warmup\_steps}, which Transformers 5.24 interprets as a fraction of the steps when it is below 1; the
+learning rate in the training logs indeed reaches its maximum after about 40 (B1) and 62 (M) steps.}
+\label{tab:hparams}
+\end{table}
+
+\begin{table}[t]
+\centering\small
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lll}
+\toprule
+Component & Training environment & vLLM environment (separate virtualenv) \\
+\midrule
+Python & 3.13 & 3.13 \\
+PyTorch & 2.14.1+cu130 & 2.14.0 \\
+Transformers & 5.24.0 & 5.22.2 \\
+Others & \parbox[t]{5.2cm}{peft 0.22.0, accelerate 1.16.0, datasets 4.8.5, bitsandbytes 0.50.2, tokenizers 0.23.3, safetensors 0.8.0, mistral\_common 1.13.1, numpy 2.4.6, pandas 2.2.3} & vllm 0.34.0, flashinfer-python 0.7.3 \\
+GPU & \multicolumn{2}{l}{NVIDIA A100-SXM4-40GB (phase 2); A100 40/80\,GB on Colab (phase 1)} \\
+\bottomrule
+\end{tabular}}
+\caption{Software environment. Full \code{pip freeze} lists of both environments are in
+\code{stage2/results/phase2/env/}; phase~1 used the same pinned training environment.}
+\label{tab:env}
+\end{table}
+
+Tables~\ref{tab:hparams} and~\ref{tab:env} give all settings. The teacher's solutions for the training part of T1
+were generated on Google Colab (A100 40\,GB, 272 minutes for all 10{,}701 questions). When the Colab runtime ended
+before training, the remaining steps were run on Modal \cite{modal} with the same notebook and the same library
+versions (\code{stage2/modal/phase2\_modal.py}); the teacher solutions of T1 were read from the saved cache and the
+Slovak solutions were generated again (Slovak texts are never written to shared storage). The training file had
+the same SHA-256 in both places, and the stage-1 adapter E0 gave the same 458/800 silver-test answers as in
+phase~1.
+
+\paragraph{Correction after review.} The fallback for solutions without a final ``Answer: X'' line originally
+read the most likely letter token, but after ``Answer:'' the tokenizer produces the letter with a leading space
+(`` A''), which was not among the candidates. All letters then received the same score and the first one of the
+rotation won. A reviewer in our team found this; the fix (commit \code{19af5b5}) considers both token forms. M
+and T were evaluated again with the same adapters; the letter-based runs (E0, B1, Mp) read the letter directly
+after the prompt and were not affected. All numbers in this report are after the fix.
+
+\section{Results}
+\label{sec:results}
+
+\subsection{Teacher data}
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{lrrrrr}
+\toprule
+Language & Rows & Own solution & With hint & Dropped & Dropped (\%) \\
+\midrule
+English & 4{,}420 & 2{,}940 & 362 & 1{,}118 & 25.3 \\
+Hindi & 3{,}973 & 2{,}347 & 663 & 963 & 24.2 \\
+Slovak & 1{,}060 & 924 & 129 & 7 & 0.7 \\
+Arabic & 510 & 395 & 92 & 23 & 4.5 \\
+Chinese ($2\times$) & 275 & 220 & 35 & 20 & 7.3 \\
+Greek / Spanish (MultiFin) & 463 & 314 & 148 & 1 & 0.2 \\
+\midrule
+All & 10{,}701 & 7{,}140 & 1{,}429 & 2{,}132 & 19.9 \\
+\bottomrule
+\end{tabular}
+\caption{Teacher solutions per language (training and validation rows). ``With hint'' = STaR rationalisation.}
+\label{tab:teacher}
+\end{table}
+
+The teacher solved 80\,\% of the training questions (Table~\ref{tab:teacher}). Most dropped questions are English
+and Hindi BhashaBench questions. Of the 21{,}402 first-pass solutions, 4{,}377 hit the 1{,}024-token limit before
+an answer, so part of the dropped questions are long rather than unsolved. M therefore never sees 20\,\% of the
+training questions with a solution, while B1 sees all of them.
+
+\subsection{Main results}
+
+\begin{table}[t]
+\centering\small
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lrrrr}
+\toprule
+Run & Dev gold (338) & Silver test (800) & SK fin\_only (209) & SK test (265) \\
+\midrule
+E0, stage-1 baseline & 62.4 \,[57.2, 67.4] & 57.2 \,[53.8, 60.6] & 56.9 & 57.0 \\
+E0+rot. & 60.9 & 58.6 & 57.4 & 58.1 \\
+B1, letters & 68.3 & 66.9 & 68.4 & 67.9 \\
+B1+rot. (control) & 71.6 \,[66.6, 76.1] & 67.1 & 68.4 & 69.8 \\
+Mp, distilled, letters & 65.1 & 65.9 & 68.9 & 69.4 \\
+Mp+rot. & 69.5 & 67.9 & 72.2 & 73.2 \\
+M, distilled, solution & 77.2 & 76.9 & 71.8 & 71.3 \\
+\textbf{M+vote (final system)} & \textbf{79.0} \,[74.3, 83.0] & \textbf{79.4} & \textbf{76.1} & \textbf{76.6} \\
+T, teacher & 88.5 & -- & -- & -- \\
+T+vote & 89.6 & -- & -- & -- \\
+\bottomrule
+\end{tabular}}
+\caption{Accuracy in \% (all questions of each set; brackets: 95\,\% Wilson interval, given for the main runs).
+Seed 2026. The silver-test accuracy of E0 is 458/800 = 57.25\,\%, reported as 57.3\,\% in stage~1.}
+\label{tab:main}
+\end{table}
+
+\begin{table}[t]
+\centering\small
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lllll}
+\toprule
+Comparison & Dev gold & Silver test & SK fin\_only & SK test \\
+\midrule
+\textbf{M+vote $-$ B1+rot.} & $\mathbf{+7.4}$ [$+2.4$, $+12.1$] & $\mathbf{+12.2}$ [$+8.8$, $+15.8$] & $+7.7$ [$+2.4$, $+12.9$] & $+6.8$ [$+1.9$, $+11.7$] \\
+ & $p=0.005$ & $p<0.001$ & $p=0.011$ & $p=0.013$ \\
+Mp+rot. $-$ B1+rot. & $-2.1$ [$-5.9$, $+1.8$] & $+0.8$ [$-1.8$, $+3.2$] & $+3.8$ [$-0.5$, $+8.1$] & $+3.4$ [$-0.8$, $+7.9$] \\
+ & $p=0.360$ & $p=0.627$ & $p=0.152$ & $p=0.175$ \\
+M+vote $-$ Mp+rot. & $+9.5$ [$+4.4$, $+14.5$] & $+11.5$ [$+8.2$, $+14.8$] & $+3.8$ [$-1.4$, $+9.1$] & $+3.4$ [$-1.1$, $+7.9$] \\
+ & $p<0.001$ & $p<0.001$ & $p=0.200$ & $p=0.200$ \\
+M+vote $-$ E0 & $+16.6$ [$+10.7$, $+22.5$] & $+22.1$ [$+18.2$, $+25.9$] & $+19.1$ [$+12.0$, $+26.3$] & $+19.6$ [$+13.2$, $+26.0$] \\
+ & $p<0.001$ & $p<0.001$ & $p<0.001$ & $p<0.001$ \\
+\bottomrule
+\end{tabular}}
+\caption{Paired comparisons (seed 2026): difference in points, 95\,\% paired bootstrap interval, exact McNemar
+$p$. In the main comparison on dev gold, 49 questions are answered correctly only by M+vote and 24 only by
+B1+rot.; on the silver test 152 and 54.}
+\label{tab:compare}
+\end{table}
+
+Table~\ref{tab:main} gives the accuracy of every run and Table~\ref{tab:compare} the paired comparisons.
+
+\paragraph{Distillation with solving helps.} M+vote is better than the control B1+rot. on every evaluation set:
+by 7.4 points on dev gold, 12.2 on the silver test and 7--8 on the Slovak sets, all significant. Since B1 and M
+share the base model, questions, option shuffling, Chinese copies, hyperparameters and seed, the difference is due
+to the training target and the way of answering.
+
+\paragraph{The gain comes from solving, not from training on solutions.} The same adapter answering directly
+(Mp+rot.) is not significantly better than B1+rot.\ on any set ($-2.1$ to $+3.8$ points), while M+vote is 9.5 and
+11.5 points better than Mp+rot.\ on dev gold and silver test. The student profits when it writes the solution at
+answer time; training on the teacher's solutions does not make its direct answers better. On the Slovak sets the
+picture is less clear: Mp+rot.\ is 3--4 points above B1+rot.\ and M+vote only 3--4 points above Mp+rot., none of it
+significant. A possible reason is that a large part of the Slovak exam questions tests knowledge of regulation (deadlines,
+amounts, obligations), where a written solution helps less than with calculations.
+
+\paragraph{Rotations.} Answering in all option orders helps every phase-2 model (Table~\ref{tab:main}): M by $+1.8$
+(dev) and $+2.5$ (silver) points, Mp by $+4.4$ and $+2.0$, B1 by $+3.3$ and $+0.2$, and on the Slovak sets M by
+$+4.3$ and $+5.3$. For the stage-1 baseline E0, averaging over rotations does not help ($-1.5$ and $+1.4$).
+
+\paragraph{Total improvement.} Compared with the stage-1 baseline, the final system gains 16.6 points on dev gold
+and 22.1 on the silver test (79.4\,\% vs 57.3\,\% for Qwen2.5-3B and 62.4\,\% for Ministral-3-3B in stage~1). This
+total also contains the newer base model and the changed data (B1+rot.\ alone is 9--10 points above E0), so the
+part attributable to the method is the comparison with B1.
+
+\paragraph{Distance to the teacher.} The 27B teacher reaches 89.6\,\% with voting, 10.6 points above its 4B
+student. The teacher's number is a lower bound for the teacher itself: 24\,\% of its dev solutions ended
+without a final answer line, mostly at the 1{,}024-token limit, and were answered by the fallback
+(Section~\ref{sec:analysis}).
+
+\subsection{Results by language}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/dev_by_language.pdf}
+\caption{Accuracy on dev gold by language with 95\,\% Wilson intervals. Dashed lines: random guessing (average of
+$1/n_\text{options}$).}
+\label{fig:devlang}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/silver_by_language.pdf}
+\caption{Accuracy on the silver-labelled final test by language (200 questions each) with 95\,\% Wilson
+intervals. The teacher was not evaluated on this set.}
+\label{fig:silverlang}
+\end{figure}
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{lrrrrrr}
+\toprule
+ & \multicolumn{3}{c}{Dev gold} & \multicolumn{3}{c}{Silver test} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Language & B1+rot. & M+vote & $\Delta$ ($p$) & B1+rot. & M+vote & $\Delta$ ($p$) \\
+\midrule
+Arabic & 70.1 & 86.6 & $+16.5$ (${<}0.001$) & 69.0 & 80.0 & $+11.0$ (0.002) \\
+Chinese & 64.8 & 67.6 & $+2.8$ (0.804) & 59.5 & 74.0 & $+14.5$ (${<}0.001$) \\
+English & 77.1 & 71.4 & $-5.7$ (0.481) & 66.5 & 77.0 & $+10.5$ (0.002) \\
+Hindi & 74.0 & 85.0 & $+11.0$ (0.027) & 73.5 & 86.5 & $+13.0$ (${<}0.001$) \\
+\midrule
+Macro average & 71.5 & 77.7 & & 67.1 & 79.4 & \\
+\bottomrule
+\end{tabular}
+\caption{Main comparison by language (seed 2026). Dev gold has 70--100 questions per language, the silver test
+200.}
+\label{tab:lang}
+\end{table}
+
+Figures~\ref{fig:devlang} and~\ref{fig:silverlang} and Table~\ref{tab:lang} break the results down by language.
+On the silver test the method is clearly better in all four languages (+10.5 to +14.5 points, all significant).
+On dev gold the largest gains are in Arabic and Hindi; for Chinese and English the differences are not
+significant. English is the only language where M+vote is below B1+rot.\ on dev gold ($-5.7$ points, 70
+questions, $p=0.48$); with the second seed the English difference is $0.0$, and on the 200 English silver-test
+questions the method is 10.5 points better, so we do not see a consistent English weakness. Chinese remains the
+hardest language for the student (67.6\,\% on dev gold), while the teacher reaches 88.7\,\%: with 135 Chinese
+training questions the student learns less from the teacher in Chinese than in the other languages.
+
+\subsection{Second training seed}
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{llrrlr}
+\toprule
+Set & Seed & B1+rot. & M+vote & $\Delta$ [95\,\% CI] & $p$ \\
+\midrule
+\multirow{2}{*}{Dev gold} & 2026 & 71.6 & 79.0 & $+7.4$ [$+2.4$, $+12.1$] & 0.005 \\
+ & 2027 & 73.4 & 79.3 & $+5.9$ [$+0.9$, $+10.9$] & 0.027 \\
+\multirow{2}{*}{Silver test} & 2026 & 67.1 & 79.4 & $+12.2$ [$+8.8$, $+15.8$] & $<0.001$ \\
+ & 2027 & 66.4 & 78.2 & $+11.9$ [$+8.6$, $+15.1$] & $<0.001$ \\
+\bottomrule
+\end{tabular}
+\caption{Main comparison with two training seeds. The 2027 run uses the same data, settings and evaluation;
+the Slovak teacher solutions were generated again (8{,}570 instead of 8{,}569 kept rows).}
+\label{tab:seeds}
+\end{table}
+
+Because phase~1 showed large run-to-run variance, B1 and M were trained a second time with seed 2027
+(Table~\ref{tab:seeds}). The gain of the method is positive and significant with both seeds; the average over the
+seeds is $+6.7$ points on dev gold and $+12.1$ on the silver test. Between the seeds the accuracy of each system
+changed by at most 1.8 points, and the two seeds gave the same answer on 82--88\,\% of the questions (B1+rot.\
+88.2\,\% and 87.4\,\%, M+vote 82.5\,\% and 83.6\,\% on dev gold and silver test). Training is thus considerably
+more stable than in phase~1, where two runs agreed on only 69\,\% of the answers (different models and a different
+environment, so the comparison is indicative). Two seeds show that the result is not an accident of one training
+run, but they are too few to estimate the variance.
+
+\subsection{Analysis}
+\label{sec:analysis}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/confusion_dev.pdf}
+\caption{Confusion matrices on dev gold (rows: gold label, columns: predicted label).}
+\label{fig:cmdev}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.78\linewidth]{figures/confusion_silver.pdf}
+\caption{Confusion matrices on the silver test (rows: silver label, columns: predicted label).}
+\label{fig:cmsilver}
+\end{figure}
+
+\paragraph{Predicted labels.} The confusion matrices (Figures~\ref{fig:cmdev} and~\ref{fig:cmsilver}) show no
+strong position bias in any system; the distribution of predicted letters follows the gold distribution, including
+the dominance of B and C in Arabic and Hindi. The stage-1 baseline confuses neighbouring options most often
+(e.g.\ gold C predicted as B 20 times on dev gold). Errors of M+vote are spread over all wrong options. Option E
+occurs in two dev questions; the letter-based models answer both correctly, M+vote and the teacher neither.
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{lrrrrrr}
+\toprule
+ & \multicolumn{2}{c}{All rotations agree} & \multicolumn{2}{c}{Majority} & \multicolumn{2}{c}{No majority} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Run & Questions & Acc. & Questions & Acc. & Questions & Acc. \\
+\midrule
+M+vote, dev gold & 230 (68\,\%) & 90.0 & 60 & 63.3 & 48 & 45.8 \\
+M+vote, silver test & 510 (64\,\%) & 93.1 & 158 & 64.6 & 127 & 42.5 \\
+T+vote, dev gold & 295 (87\,\%) & 93.6 & 25 & 76.0 & 18 & 44.4 \\
+\bottomrule
+\end{tabular}
+\caption{Accuracy by agreement of the answers over the option rotations (questions with more than one rotation).
+``Majority'' = the winning option has more than half of the votes but not all; ``no majority'' = at most half,
+decided by plurality or the tie rule.}
+\label{tab:votes}
+\end{table}
+
+\paragraph{Agreement over rotations as confidence.} When the student gives the same answer in all option orders
+(two thirds of the questions), it is right in 90--93\,\% of cases; without a majority it is right in less than
+half (Table~\ref{tab:votes}). The agreement over rotations is thus a useful confidence signal; it could be used,
+for example, to send only uncertain questions to a larger model. The teacher agrees with itself on 87\,\% of the
+questions.
+
+\paragraph{Unfinished solutions.} Of the 1{,}320 dev-gold solutions of M (338 questions in all rotations), 78 have
+no final answer line and 11 more were cut off by the 1{,}024-token limit after an answer line; all 89 were
+answered by the fallback. The solutions without an answer line are much longer than the others (median 3{,}250 vs
+1{,}870 characters), so most of them were cut off by the token limit. Solutions with a final answer are correct in
+78.4\,\% of cases, those without in 46.2\,\% (silver test: 79.3\,\% vs 42.6\,\%). Of the teacher's 1{,}320
+solutions, 317 have no final answer line (accuracy 95.1\,\% with and 69.4\,\% without it). A larger token budget at inference, or training targets that are
+consistently short, are therefore promising next steps.
+
+\paragraph{Cost.} The method trades accuracy for inference compute: M+vote generates a solution of up to 1{,}024
+tokens for each of the 2--5 rotations of every question instead of reading one letter. With vLLM on one A100 the
+1{,}320 dev-gold solutions took 141 seconds, which is acceptable for an exam-style task.
+
+\section{Discussion and limitations}
+
+\begin{itemize}
+  \item \textbf{Seeds.} The main comparison was trained with two seeds, the ablation Mp and the Slovak evaluation
+  with one. Two seeds confirm the direction and size of the main effect but do not give a variance estimate.
+  \item \textbf{Phase 1 is inconclusive.} One training per data set could not separate the effect of cleaning
+  from training noise; the conclusion of phase~1 is about the evaluation protocol rather than the data.
+  \item \textbf{Silver labels.} The silver-test labels come from language models (about 93\,\% agreement with the
+  official answers on the development questions); a part of the silver-test differences may come from label
+  errors. Dev gold, with official answers, is consistent with the silver test for the main comparison.
+  \item \textbf{Small per-language samples.} Dev gold has 70--100 questions per language, so per-language
+  differences below about 10--15 points cannot be distinguished from noise.
+  \item \textbf{Teacher limits.} The teacher is a 4-bit quantised version and was limited to 1{,}024 tokens; 20\,\%
+  of the training questions have no solution. The teacher's own accuracy (89.6\,\%) is a lower bound.
+  \item \textbf{E0 versus the method.} E0 differs from M in the base model, data and way of answering at once;
+  the method's effect is measured against B1, not against E0.
+  \item \textbf{Slovak data in training.} The Slovak training split is 10\,\% of the method's training data. Its
+  effect on the four task languages was not measured separately. The NBS questions are public and may have been
+  part of the pre-training data of the models.
+  \item \textbf{Inference cost} is several times higher than for the letter baseline (one solution per rotation).
+\end{itemize}
+
+\section{Conclusion}
+
+In phase~1 we found that retraining the stage-1 baselines on cleaned data gives no measurable improvement, and,
+more importantly, that one training run per configuration is not enough to measure effects of a few points: two
+identical trainings agreed on only 69\,\% of their answers. Phase~2 was designed with this in mind. Our method
+distills step-by-step solutions of a 27B open teacher into a 4B student and answers every question in all option
+orders with a majority vote. Against a control model that differs only in the training target, it improves
+accuracy by 7.4 points on the official development answers and by 12.2 points on the silver-labelled final test,
+with a consistent result for a second seed and on our Slovak dataset. Compared with the stage-1 baseline the
+final system gains 16.6 and 22.1 points (79.0\,\% on dev gold, 79.4\,\% on the silver test). The ablation shows
+that the gain comes from solving the question at answer time. The remaining gap to the teacher (about 10 points),
+the weaker Chinese results and the solutions cut by the token limit point to the next steps: more Chinese
+training data, a larger token budget, and using the agreement over rotations to decide when to ask a larger model.
+
+\section{Reproducibility}
+\label{sec:repro}
+
+Everything needed to repeat the experiments is in the repository \cite{ourrepo}: the stage-1 code on branch
+\code{main} (commit \code{77636c4}), the stage-2 code, notebooks and results on branch \code{stage2-method}
+(Table~\ref{tab:code}), and the Slovak dataset pipeline on branch \code{slovak-dataset} (commit \code{22e7e82}).
+
+\begin{table}[t]
+\centering\small
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{ll}
+\toprule
+Path & Purpose \\
+\midrule
+\code{task1\_training\_baselines/train\_qwen\_lora.py} & stage-1 training script, used unchanged \\
+\code{task1\_training\_baselines/evaluate\_models.py} & stage-1 evaluation, used unchanged (E0) \\
+\code{task1\_training\_baselines/data\_cleaning/} & cleaning of T0 into T1, dev gold builder \\
+\code{stage2/compare\_runs.py} & accuracy, Wilson intervals, McNemar, paired bootstrap \\
+\code{stage2/method/build\_train.py} & method training file (option shuffling, Chinese $2\times$, Slovak train) \\
+\code{stage2/method/teacher.py} & teacher solutions (rejection sampling, STaR), chunked cache \\
+\code{stage2/method/cot.py}, \code{options.py} & prompts, answer parsing, option rotations, vLLM back-end \\
+\code{stage2/method/vllm\_eval.py} & evaluation with solutions and vote, or with letters \\
+\code{stage2/method/eval\_debias.py} & E0 with the stage-1 code path, with and without rotations \\
+\code{stage2/notebooks/phase1\_baselines.ipynb} & phase 1 (Colab) \\
+\code{stage2/notebooks/phase2\_method.ipynb} & phase 2, all steps incl.\ second seed (Colab) \\
+\code{stage2/modal/phase2\_modal.py} & the phase-2 notebook on Modal \\
+\code{stage2/report/make\_figures.py} & figures and analyses of this report \\
+\code{stage2/results/phase\{1,2\}/} & aggregate results, statistics, environment records \\
+\bottomrule
+\end{tabular}}
+\caption{Code and results in the repository.}
+\label{tab:code}
+\end{table}
+
+\paragraph{Inputs.} The notebooks verify every input by SHA-256 and stop if it differs:
+\begin{itemize}
+  \item \textbf{T1} (\code{public\_task1\_train\_clean.jsonl}, SHA-256 \code{381730c6\ldots}): run the official
+  \code{prepare\_public\_task1\_data.py} \cite{finmmeval2026repo} (requires a Hugging Face account with access to BhashaBench-Finance) and
+  then \code{data\_cleaning/clean\_train.py}.
+  \item \textbf{Dev gold} (\code{dev\_gold.jsonl}, SHA-256 \code{f3183b08\ldots}): the official answers must be
+  requested from the organizers; \code{data\_cleaning/build\_dev\_gold.py} converts them.
+  \item \textbf{Silver test}: in the repository (\code{test\_data\_public/}).
+  \item \textbf{Slovak sets}: built by the notebook from the NBS source with the scripts of branch
+  \code{slovak-dataset} (seed 42); fingerprints of all three sets are checked.
+  \item \textbf{Stage-1 adapter} for E0: trained with the stage-1 notebook; it is not part of the repository.
+\end{itemize}
+
+\paragraph{Running.} Phase~2 runs end to end in \code{phase2\_method.ipynb} on a Colab A100 (on a 40\,GB GPU it
+uses the AWQ teacher and runs all steps one after another, as in our run; an 80\,GB GPU switches to the FP8 teacher
+and runs training in parallel, which changes the teacher data). The same notebook can run on Modal:
+upload the inputs to a volume and call \code{modal run --detach stage2/modal/phase2\_modal.py --commit <commit>}.
+Our main run used commit \code{c47278b} for training and \code{19af5b5} for evaluation and the second seed. The
+notebook writes \code{phase2\_summary.md}, \code{phase2\_seed2.md}, all statistics and the environment records
+(\code{pip freeze}, GPU, input hashes) that are committed in \code{stage2/results/phase2/}.
+
+\paragraph{What is identical and what is not.} Data preparation is deterministic (seeded, verified by hashes).
+Evaluation of a given adapter is repeatable: the stage-1 adapter gave identical answers in all our runs, and the
+evaluation uses greedy decoding with a fixed seed. Teacher generation with sampling in vLLM is nearly but not
+exactly repeatable (regenerating the Slovak part gave 8{,}570 instead of 8{,}569 kept solutions). Training on GPUs
+is not bit-exact, so a retrained adapter differs from ours; with the same settings we observed differences of at
+most 1.8 points between seeds, which is the tolerance to expect. Exact numbers require our adapters, which are
+kept by the team (they are trained partly on NBS questions, whose licence does not allow publishing them).
+
+\section*{AI usage}
+
+Large language models were used both as part of the method and as tools. As part of the method, Qwen3.6-27B
+(teacher) generated the training solutions (Section~\ref{sec:method}); its prompts are in
+\code{stage2/method/cot.py}. As tools, by author:
+
+\paragraph{Lukáš Švihura.}
+\begin{itemize}
+  \item Claude Opus 5.5 in Claude Code (coding agent): design discussions for both phases, writing and testing the
+  scripts in \code{stage2/} and the notebooks, running the Colab and Modal experiments, computing the statistics,
+  fixing the fallback error found in review, writing the README sections and drafting this report. All outputs were
+  reviewed by the team; the repository history records every change. \linkneeded
+\end{itemize}
+
+\paragraph{Ján Hrbál.}
+\begin{itemize}
+  \item \linkneeded
+\end{itemize}
+
+\paragraph{Dominik Keil.}
+\begin{itemize}
+  \item \linkneeded
+\end{itemize}
+
+\bibliographystyle{unsrt}
+\bibliography{references}
+
+\end{document}

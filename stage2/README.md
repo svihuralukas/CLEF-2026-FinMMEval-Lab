@@ -59,8 +59,8 @@ Zdroj BhashaBench má pole `subject_domain`. V T1 patrí 1 451 z 3 972 anglický
 ## Ako sa porovnáva
 
 - **Fáza 1:** model **čistý-2** (tréning na vyčistenom traine T1) vs **pôvodný-znova** (ten istý tréning na pôvodnom traine T0). Oba sa trénovali v tom istom behu a prostredí: rovnaké GPU, verzie knižníc, kód, hyperparametre a seed. Mení sa iba trénovacia sada. Názvy behov a doplnkové porovnania sú v časti Fáza 1 nižšie.
-- **Fáza 2:** záver o metóde sa robí na štyroch jazykoch súťaže (dev gold hlavne, silver test doplnkovo): baseline vs nová metóda, po jazykoch aj spolu, s McNemarovým testom na rovnakých otázkach.
-- **Slovenčina je extra.** Baseline modely sa na slovenčine netrénujú ani nevyhodnocujú (rozhodnutie tímu). Slovenské výsledky novej metódy sa uvedú samostatne, bez porovnania s baseline. Ak by porovnanie bolo treba, adaptéry čistý-2 stačí vyhodnotiť jedným behom `evaluate_models.py`.
+- **Fáza 2:** záver o metóde sa robí na štyroch jazykoch súťaže (dev gold hlavne, silver test doplnkovo): baseline vs nová metóda, po jazykoch aj spolu, s McNemarovým testom na rovnakých otázkach. Názvy behov a porovnania sú v časti Fáza 2 nižšie.
+- **Slovenčina je extra.** Baseline modely sa na slovenčine netrénujú. Vo fáze 2 sa na slovenských sadách vyhodnotili aj etapa1 a písmená, takže slovenské výsledky metódy majú porovnanie; hlásia sa však samostatne a záver o metóde sa robí na štyroch jazykoch súťaže.
 - Slovenský train je ≈ 10 % tréningových dát metódy v inom jazyku; jeho vplyv na štyri jazyky súťaže považujeme za malý a uvedieme ho medzi obmedzeniami.
 
 ## Fáza 1 – vyčistené dáta
@@ -181,6 +181,139 @@ Na silver teste sa pri oboch modeloch otočí znamienko podľa toho, ktorý z dv
 - Otázky dlhšie ako 1 024 tokenov sa orežú a ich odpoveď sa do tréningu nedostane: v T0 95 riadkov, v T1 83 (tokenizer Qwen). Je to rovnaké správanie ako v etape 1.
 - Google Drive je plný (15 GB). Adaptéry z 2. behu sa nemuseli na Drive uložiť natrvalo, kým sa nevyčistí miesto.
 
+## Fáza 2 – nová metóda
+
+Otázka fázy 2: pomôže menšiemu modelu, ak sa namiesto samotného písmena správnej odpovede naučí riešenie krok za krokom od veľkého učiteľa (destilácia zdôvodnení), a ak pri odpovedi zahlasuje cez rôzne poradia možností?
+
+### Metóda
+
+1. **Tréningové dáta** (`method/build_train.py`): vyčistený train T1 + slovenský train (1 060). Poradie možností sa náhodne premieša (seed 2026; otázky, ktorých možnosti sa odvolávajú na iné možnosti, ostávajú), čínske otázky sú dvakrát, každá kópia s iným poradím. Spolu 10 701 riadkov (10 226 train, 475 validácia).
+2. **Učiteľ** Qwen3.6-27B (4-bitová AWQ verzia `QuantTrio/Qwen3.6-27B-AWQ`, vLLM) vyrieši každú otázku krok za krokom (`method/teacher.py`): 2 pokusy (teplota 0,7, max. 1 024 tokenov) a ponechá sa prvé riešenie so správnym písmenom. Ak ani jedno nie je správne, učiteľ dostane jeden pokus so správnou odpoveďou ako nápovedou (STaR). Inak sa otázka vynechá. Učiteľ vidí iba tréningové dáta.
+3. **Študent** Qwen3-4B-Instruct-2507 sa trénuje cez `train_qwen_lora.py` z etapy 1 (kód bez zmeny). Model **destil-riešenie** sa učí riešenie učiteľa zakončené „Answer: X“ a ku každému riešeniu aj „dvojičku“ s priamou odpoveďou (pôvodný prompt, odpoveď = písmeno).
+4. **Odpoveď:** pre každé cyklické otočenie poradia možností model napíše riešenie a výsledné písmeno sa vyberie hlasovaním (`method/vllm_eval.py`). Tým sa odstráni pozičné skreslenie (model uprednostňuje určité písmeno).
+
+### Behy a ich názvy
+
+| názov | model | tréning | odpoveď | interný názov |
+|---|---|---|---|---|
+| **etapa1** | Qwen2.5-3B, adaptér z etapy 1 (= pôvodný-etapa1) | pôvodný train T0, písmená | logity písmen | `E0` |
+| **písmená** | Qwen3-4B | dáta metódy, písmená | logity písmen | `B1` |
+| **destil-písmená** | adaptér destil-riešenie | – | logity písmen | `Mp` |
+| **destil-riešenie** | Qwen3-4B | dáta metódy: riešenia učiteľa + dvojičky | riešenie v pôvodnom poradí | `M` |
+| **učiteľ** | Qwen3.6-27B AWQ, bez tréningu | – | riešenie v pôvodnom poradí | `T` |
+
+Každý beh má aj variant **+otočenia** (interne `_deb` pri logitoch: priemer pravdepodobností cez otočenia, `_vote` pri riešeniach: hlasovanie). Finálny systém je **destil-riešenie+otočenia**. Učiteľ sa vyhodnotil iba na dev gold ako horná referencia.
+
+### Čo sa s čím porovnáva
+
+| porovnanie | čo meria |
+|---|---|
+| písmená+otočenia vs etapa1 | novší model, úpravy dát a otočenia spolu (nie je to čisté porovnanie jednej zmeny) |
+| **destil-riešenie+otočenia vs písmená+otočenia** | **účinok destilácie (hlavný výsledok)**: ten istý model, tie isté otázky, iný cieľ tréningu |
+| destil-písmená+otočenia vs písmená+otočenia | či destilácia zlepší aj odpoveď bez riešenia |
+| destil-riešenie+otočenia vs destil-písmená+otočenia | ten istý adaptér, riešenie vs priama odpoveď |
+
+### Nastavenie
+
+- Tréning písmená aj destil-riešenie: LoRA r = 16, α = 32, lr 2e-4, 2 epochy, efektívna dávka 16, seed 2026, finálny adaptér (ako etapa 1). Rozdiely oproti predvoleným hodnotám etapy 1: dávka 4 × 4 namiesto 2 × 8 (rýchlejšie na A100 40 GB), validácia počas tréningu každých 500 krokov namiesto 100 (iba informatívna) a pri destil-riešení max. 2 048 tokenov namiesto 1 024 (riešenia sú dlhšie). Oba modely fázy 2 majú tieto nastavenia rovnaké.
+- Vyhodnotenie: vLLM 0.34.0 vo vlastnom prostredí (`results/phase2/env/pip_freeze_vllm.txt`). Etapa1 cez `method/eval_debias.py`, ktorý volá funkcie `evaluate_models.py` z etapy 1.
+- Štatistika: `compare_runs.py` ako vo fáze 1 (Wilsonov interval, McNemar, párový bootstrap).
+- Notebook `notebooks/phase2_method.ipynb`, knižnice v pevných verziách ako vo fáze 1 (torch 2.14.1, transformers 5.24.0, peft 0.22.0).
+
+### Priebeh behu (2026-12-05)
+
+1. **Colab, A100 40 GB:** učiteľ vyriešil všetkých 10 701 otázok za 272 min (riešenia k otázkam T1 sa ukladali na Drive po blokoch 1 000 riadkov). Runtime potom spadol na začiatku tréningu písmená a Colab jednotky by na zvyšok nestačili.
+2. **Modal, A100 40 GB** (`modal/phase2_modal.py`): ten istý notebook bunka po bunke, Modal volume namiesto Drive, Python 3.13 a rovnaké verzie knižníc ako Colab. Učiteľ načítal 9 641 riešení T1 z cache a znova vyriešil iba slovenské otázky (20 min, slovenské texty sa neukladajú mimo VM). Potom destil-riešenie (159 min), písmená (58 min) a všetky vyhodnotenia.
+3. **Kontrola prostredia prešla:** etapa1 dal na silver teste 458/800, rovnako ako vo fáze 1. Tréningový súbor má rovnaký sha256 ako v behu na Colabe (`results/phase2/env/inputs.json`).
+
+Prvé pokusy na Modale padli na prostredí (Python 3.12, chýbajúci `scipy`) a na nedostatku pamäte pri validácii s dávkou 16; opravené v commitoch `fdbbca8`, `1d9fd01`, `c47278b`. Adaptéry pochádzajú z jedného úplného behu.
+
+4. **Oprava záložného čítania písmena (commit `19af5b5`, po review PR #12):** keď riešenie nekončí „Answer: X“, pripojí sa „Answer:“ a prečíta sa najpravdepodobnejšie písmeno. Písmeno za „Answer:“ je však token s medzerou („ A“), kód hľadal iba „A“, všetky písmená dostali rovnaké skóre a vyhralo prvé, teda A daného otočenia. Oprava berie obe formy. Vyhodnotenie destil-riešenia a učiteľa sa zopakovalo s tými istými adaptérmi; etapa1, písmená a destil-písmená čítajú písmeno priamo za promptom (bez medzery) a ich čísla sú nezmenené. Pôvodné (chybné) čísla destil-riešenia boli na dev gold a silver teste o 1–4 body nižšie, na slovenčine sa líšili o menej ako 1,5 bodu (slovenské riešenia takmer vždy končia „Answer: X“); učiteľ mal o 8–12 bodov menej.
+
+### Výsledky
+
+Plné tabuľky po jazykoch sú v [`results/phase2/phase2_summary.md`](results/phase2/phase2_summary.md) (interné názvy), čísla v `results/phase2/stats/`.
+
+**Učiteľ na tréningových dátach:** riešenie má 8 569 z 10 701 riadkov (7 140 z vlastného pokusu, 1 429 s nápovedou), vynechaných je 2 132 (20 %), najmä v angličtine (1 118) a hindčine (963). Z 21 402 pokusov sa 4 377 nezmestilo do 1 024 tokenov.
+
+**Presnosť v %** (všetky otázky sady):
+
+| beh | dev gold (338) | silver test (800) | SK fin_only (209) | SK test (265) |
+|---|---:|---:|---:|---:|
+| etapa1 | 62,4 | 57,2 | 56,9 | 57,0 |
+| etapa1+otočenia | 60,9 | 58,6 | 57,4 | 58,1 |
+| písmená | 68,3 | 66,9 | 68,4 | 67,9 |
+| písmená+otočenia | 71,6 | 67,1 | 68,4 | 69,8 |
+| destil-písmená | 65,1 | 65,9 | 68,9 | 69,4 |
+| destil-písmená+otočenia | 69,5 | 67,9 | 72,2 | 73,2 |
+| destil-riešenie | 77,2 | 76,9 | 71,8 | 71,3 |
+| **destil-riešenie+otočenia** | **79,0** | **79,4** | **76,1** | **76,6** |
+| učiteľ | 88,5 | – | – | – |
+| učiteľ+otočenia | 89,6 | – | – | – |
+
+**Porovnania** (Δ v p. b., v zátvorke párový bootstrap 95 % interval, McNemar p):
+
+| porovnanie | dev gold | silver test | SK fin_only |
+|---|---|---|---|
+| destil-riešenie+otočenia − písmená+otočenia | **+7,4** [+2,4; +12,1], p = 0,005 | **+12,2** [+8,8; +15,8], p < 0,001 | +7,7 [+2,4; +12,9], p = 0,011 |
+| destil-písmená+otočenia − písmená+otočenia | −2,1 [−5,9; +1,8], p = 0,36 | +0,8 [−1,8; +3,2], p = 0,63 | +3,8 [−0,5; +8,1], p = 0,15 |
+| destil-riešenie+otočenia − destil-písmená+otočenia | +9,5 [+4,4; +14,5], p < 0,001 | +11,5 [+8,2; +14,8], p < 0,001 | +3,8 [−1,4; +9,1], p = 0,20 |
+| destil-riešenie+otočenia − etapa1 | +16,6 [+10,7; +22,5], p < 0,001 | +22,1 [+18,2; +25,9], p < 0,001 | +19,1 [+12,0; +26,3], p < 0,001 |
+
+**Po jazykoch, dev gold** (etapa1 / písmená+otočenia / destil-riešenie+otočenia / učiteľ+otočenia): arabčina 66,0 / 70,1 / 86,6 / 86,6, čínština 62,0 / 64,8 / 67,6 / 88,7, angličtina 67,1 / 77,1 / 71,4 / 90,0, hindčina 56,0 / 74,0 / 85,0 / 93,0. Na silver teste je destil-riešenie+otočenia najlepší vo všetkých štyroch jazykoch (arabčina 80,0, čínština 74,0, angličtina 77,0, hindčina 86,5).
+
+Čo z toho vyplýva:
+
+- **Destilácia riešení pomáha.** Destil-riešenie+otočenia je lepší ako písmená+otočenia na všetkých sadách (dev gold +7,4, silver +12,2, slovenčina +7 až +8 bodov, všetko p < 0,05). Od 27B učiteľa ho na dev gold delí ≈ 10 bodov.
+- **Pomáha riešenie, nie samotný tréning na riešeniach.** Ten istý adaptér odpovedajúci priamo písmenom (destil-písmená) nie je preukázateľne lepší ako písmená. Zisk teda vzniká, keď model pri odpovedi naozaj rieši.
+- **Otočenia pomáhajú všetkým modelom fázy 2** (destil-riešenie +1,8 a +2,5, destil-písmená +4,4 a +2,0, písmená +3,3 a +0,2 bodu na dev gold a silver teste), etapa1 nie.
+- **Jazyky:** najväčší zisk je v hindčine (dev gold 56,0 → 85,0, silver 54,5 → 86,5) a arabčine. V čínštine je zisk na dev gold malý a bez signifikancie (+5,6 oproti etape1, n = 71), na silver teste +22 bodov. V angličtine je destil-riešenie+otočenia na dev gold pod písmenami+otočeniami (71,4 vs 77,1, n = 70); na silver teste je naopak vyšší (77,0 vs 66,5). Čínske otázky tvoria len 270 z 10 226 tréningových riadkov.
+
+### Druhý seed (2026-12-06)
+
+Po review PR #12 sa písmená a destil-riešenie natrénovali ešte raz so seedom 2027 (inak rovnaké dáta, nastavenia a vyhodnotenie; `notebooks/phase2_method.ipynb`, časť 10). Plné čísla sú v [`results/phase2/phase2_seed2.md`](results/phase2/phase2_seed2.md).
+
+| sada | seed | písmená+otočenia | destil-riešenie+otočenia | Δ | p |
+|---|---|---:|---:|---|---:|
+| dev gold | 2026 | 71,6 | 79,0 | +7,4 [+2,4; +12,1] | 0,005 |
+| dev gold | 2027 | 73,4 | 79,3 | +5,9 [+0,9; +10,9] | 0,027 |
+| silver test | 2026 | 67,1 | 79,4 | +12,2 [+8,8; +15,8] | < 0,001 |
+| silver test | 2027 | 66,4 | 78,2 | +11,9 [+8,6; +15,1] | < 0,001 |
+
+- Zisk destilácie je pri oboch seedoch kladný a signifikantný; priemer cez seedy je +6,7 bodu na dev gold a +12,1 na silver teste.
+- Medzi seedmi sa presnosť zmenila najviac o 1,8 bodu. Rovnakú odpoveď dali dva seedy pri 82–88 % otázok (písmená+otočenia 88,2 % a 87,4 %, destil-riešenie+otočenia 82,5 % a 83,6 % na dev gold a silver teste). Vo fáze 1 sa dva tréningy E1 (Qwen2.5-3B, ten istý seed, iné prostredie) zhodli iba na ≈ 69 % otázok.
+- Tréning trval 68 min (písmená) a 164 min (destil-riešenie) na A100 40 GB.
+
+### Obmedzenia fázy 2
+
+- **Dva tréningy na model** (seed 2026 a 2027) a druhý seed sa vyhodnotil iba na dev gold a silver teste. Dva seedy ukazujú, že výsledok nie je náhoda jedného tréningu, ale na odhad rozptylu je to málo.
+- Učiteľ bežal na dvoch miestach (otázky T1 na Colabe, slovenské na Modale), s tým istým modelom, kódom a seedom. Slovenské riešenia vznikli znova, preto sa počty mierne líšia od behu na Colabe (8 569 vs 8 568 ponechaných). Pre druhý seed sa slovenské riešenia vygenerovali ešte raz (8 570 ponechaných, `results/phase2/env/teacher_stats_seed2.json`); vLLM pri vzorkovaní nie je úplne deterministický.
+- Učiteľ je 4-bitová AWQ verzia (FP8 sa na 40 GB nezmestí s cache) a mal limit 1 024 tokenov; 20 % tréningových otázok preto destil-riešenie nevidí s riešením (písmená ich má).
+- Pri 89 z 1 320 promptov na dev gold (silver: 279 z 3 111) destil-riešenie nenapísal „Answer: X“ a písmeno sa prečítalo záložne za pripojeným „Answer:“. Učiteľ takto skončil pri 320 z 1 320 promptov.
+- Etapa1 a písmená/destil-riešenie sa líšia viacerými vecami naraz (model, dáta, spôsob odpovede); hlavný záver o destilácii sa preto opiera o porovnanie s písmenami, nie s etapou1.
+- `train_qwen_lora.py` z etapy 1 posiela `--warmup-ratio` (0,03) do parametra `warmup_steps`. Transformers 5.24 berie desatinné `warmup_steps` menšie ako 1 ako podiel krokov, takže warmup je naozaj 3 %: v logoch tréningu learning rate rastie a 2e-4 dosiahne po ≈ 62 krokoch z 2 050 (destil-riešenie) a ≈ 40 z 1 280 (písmená). Platí to aj pre fázu 1 (rovnaká verzia). Staršie verzie transformers by hodnotu brali ako 0 krokov; verzia z etapy 1 sa nezapísala.
+- Slovenský train je ≈ 10 % tréningových dát metódy; jeho vplyv na štyri jazyky súťaže sme samostatne nemerali.
+
+### Ako zopakovať
+
+1. Na Colabe: `notebooks/phase2_method.ipynb` (A100), vstupy na Drive ako vo fáze 1 (`inputs/public_task1_train_clean.jsonl`, `inputs/dev_gold.jsonl`, adaptér etapy 1).
+2. Alebo na Modale: nahrať tie isté vstupy na volume `clef-stage2` a spustiť `modal run --detach stage2/modal/phase2_modal.py --commit <commit>`.
+3. Do repa ide iba `phase2_summary.md`, `phase2_seed2.md`, `stats/` a `env/`. Priečinky `eval/` a `texts/` (odpovede po otázkach s gold odpoveďami dev sady) a cache učiteľa zostávajú mimo repa; adaptéry sú v `task1_training_baselines/artifacts/phase2_modal/` (git ich ignoruje).
+
+## Správa etapy 2 (LaTeX)
+
+Správa v angličtine je v `report/`: `stage2_report.tex`, `references.bib` a obrázky v `report/figures/` (pdfLaTeX + BibTeX, napr. Overleaf). Obrázky a súhrnné analýzy (`report/analysis.json`: confusion matrice, zhoda hlasov cez otočenia, riešenia bez „Answer: X“) vytvorí z výstupov fázy 2 po otázkach:
+
+```bash
+python stage2/report/make_figures.py --phase2 <priečinok phase2 s eval/ a texts/> \
+    --dev-gold task1_training_baselines/gold/dev_gold.jsonl \
+    --silver task1_training_baselines/test_data_public/task1_final_test_public_data_label_by_LLMs.jsonl \
+    --fig-dir stage2/report/figures --out stage2/report/analysis.json
+```
+
+Notebook fázy 2 inštaluje odteraz `vllm==0.34.0`, teda verziu, ktorá sa v behu 2026-12-05 nainštalovala z `vllm>=0.19`; celé prostredie vLLM je v `results/phase2/env/pip_freeze_vllm.txt`.
+
 ## Git
 
-- Vetva `stage2-baselines` (z `main`). PR #10 (`method-cascade`) je zatvorený; do fázy 1 sa z neho prebral iba `compare_runs.py`. Jeho čísla (napr. pôvodný-etapa1 Qwen na dev gold 42,3 % na CPU v int8 oproti 62,4 % na GPU tu) sa nepoužívajú.
+- Vetva `stage2-baselines` (z `main`).
+- Fáza 2: vetva `stage2-method` (obsahuje `stage2-baselines`), PR sa zlučuje až po PR #11. PR #10 (`method-cascade`) je zatvorený; do fázy 1 sa z neho prebral iba `compare_runs.py`. Jeho čísla (napr. pôvodný-etapa1 Qwen na dev gold 42,3 % na CPU v int8 oproti 62,4 % na GPU tu) sa nepoužívajú.
